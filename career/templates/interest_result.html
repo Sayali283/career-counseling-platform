@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">Recommended Career Domains</h2>
+    <div class="row">
+    {% for domain in domains %}
+    <div class="col-md-3 mb-4">
+        <div class="card shadow-sm h-100 text-center">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">{{ domain.DomainName }}</h5>
+            </div>
+            <div class="card-body d-flex flex-column justify-content-between">
+                
+                <!-- Use icon_file from view -->
+                <img src="{% static 'images/icons/' %}{{ domain.icon_file }}"
+                    alt="{{ domain.DomainName }} icon"
+                    class="mb-3 mx-auto d-block"
+                    style="max-height: 70px; max-width: 100%; object-fit: contain;"
+                    onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+
+                <div class="mt-auto">
+                    <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-outline-primary">Explore</a>
+                    <a href="{% url 'jobs_page' %}?domain={{ domain.DomainName|urlencode }}" class="btn btn-primary">Find Jobs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="text-center mt-5">
+        <h5 class="text-muted">No domains available at the moment.</h5>
+    </div>
+    {% endfor %}
+</div>
+</div>
+{% endblock %}

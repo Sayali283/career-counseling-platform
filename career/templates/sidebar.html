@@ -1,0 +1,74 @@
+<div class="sidebar" id="sidebar">
+    <ul class="nav flex-column px-3">
+
+        <li class="nav-item">
+            <a href="{% url 'dashboard' %}" class="nav-link">
+                <i class="fas fa-home me-2"></i> Dashboard
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'profile' %}" class="nav-link">
+                <i class="fas fa-user me-2"></i> Profile
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'assessment' %}" class="nav-link">
+                <i class="fas fa-question-circle me-2"></i> Assessment
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'domain_result_history' %}">
+                <i class="fas fa-list-check me-2"></i> Results
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'roadmap' %}" class="nav-link">
+                <i class="fas fa-map me-2"></i> Roadmap
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'resume_builder:resume_list' %}">
+                <i class="fas fa-file-alt me-2"></i> Resume Builder
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a href="{% url 'courses' %}" class="nav-link">
+                <i class="fas fa-book-open me-2"></i> Courses
+            </a>
+        </li>
+
+        {% if request.user.is_authenticated %}
+        <li class="nav-item">
+            <a href="{% url 'jobs_page' %}" class="nav-link">
+                <i class="fas fa-briefcase me-2"></i> Jobs
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="{% url 'chatbot_page' %}" class="nav-link">
+                <i class="fas fa-robot me-2"></i> Chatbot
+            </a>
+        </li>
+        {% endif %}
+
+        <li class="nav-item">
+            <a href="{% url 'progress' %}" class="nav-link">
+                <i class="fas fa-tasks me-2"></i> Progress
+            </a>
+        </li>
+
+        <li class="nav-item mt-2">
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="nav-link text-danger bg-transparent border-0 w-100 text-start">
+                    <i class="fas fa-sign-out-alt me-2"></i> Logout
+                </button>
+            </form>
+        </li>
+    </ul>
+</div>

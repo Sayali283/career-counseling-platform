@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if resume %}Edit{% else %}Create{% endif %} Your Resume</h2>
+    
+    <form method="post" class="mt-4">
+        {% csrf_token %}
+        
+        <div class="row">
+            <!-- Personal Information -->
+            <div class="col-md-6">
+                <h4>Personal Information</h4>
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    {{ form.full_name }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    {{ form.email }}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phone Number</label>
+                        <div class="d-flex gap-2">
+                            {{ form.country_code }}
+                            {{ form.phone }}
+                        </div>
+                </div>
+            </div>
+            
+            <!-- Education -->
+<div class="row mt-3">
+    <div class="col-12">
+        <h4>Education Details</h4>
+        
+        <!-- Secondary Education -->
+        <div class="education-section mb-4 p-3 border rounded">
+            <h5>Secondary Education (10th Grade)</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">School Name</label>
+                        {{ form.secondary_school }}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">Year of Completion</label>
+                        {{ form.secondary_year }}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">Percentage/Grade</label>
+                        {{ form.secondary_grade }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Higher Secondary Education -->
+        <div class="education-section mb-4 p-3 border rounded">
+            <h5>Higher Secondary Education (12th Grade)</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">School/College Name</label>
+                        {{ form.higher_secondary_school }}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">Year of Completion</label>
+                        {{ form.higher_secondary_year }}
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="mb-3">
+                        <label class="form-label">Percentage/Grade</label>
+                        {{ form.higher_secondary_grade }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graduation -->
+        <div class="education-section mb-4 p-3 border rounded">
+            <h5>Graduation</h5>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">Degree Name</label>
+                        {{ form.graduation_degree }}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">University/College</label>
+                        {{ form.graduation_university }}
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="mb-3">
+                        <label class="form-label">Completion Year</label>
+                        {{ form.graduation_year }}
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="mb-3">
+                        <label class="form-label">Grade/CGPA</label>
+                        {{ form.graduation_grade }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Post Graduation (Optional) -->
+        <div class="education-section mb-4 p-3 border rounded">
+            <h5>Post Graduation (Optional)</h5>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">Degree Name</label>
+                        {{ form.post_graduation_degree }}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="mb-3">
+                        <label class="form-label">University/College</label>
+                        {{ form.post_graduation_university }}
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="mb-3">
+                        <label class="form-label">Completion Year</label>
+                        {{ form.post_graduation_year }}
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="mb-3">
+                        <label class="form-label">Grade/CGPA</label>
+                        {{ form.post_graduation_grade }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+        
+        <!-- Experience -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <h4>Work Experience</h4>
+                <div class="mb-3">
+                    {{ form.experience }}
+                    <small class="form-text text-muted">Job Title, Company, Duration, Description (one per line)</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Skills & Projects -->
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <h4>Skills</h4>
+                <div class="mb-3">
+                    {{ form.skills }}
+                    <small class="form-text text-muted">List your skills (comma separated)</small>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h4>Projects</h4>
+                <div class="mb-3">
+                    {{ form.projects }}
+                    <small class="form-text text-muted">Describe your projects</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Certifications -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <h4>Certifications</h4>
+                <div class="mb-3">
+                    {{ form.certifications }}
+                    <small class="form-text text-muted">List your certifications</small>
+                </div>
+            </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary mt-3">Save Resume</button>
+        <a href="{% url 'resume_builder:resume_list' %}" class="btn btn-secondary mt-3">Cancel</a>
+    </form>
+</div>
+
+<style>
+    /* Improve form styling */
+    input, textarea {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    textarea {
+        height: 100px;
+        resize: vertical;
+    }
+</style>
+{% endblock %}

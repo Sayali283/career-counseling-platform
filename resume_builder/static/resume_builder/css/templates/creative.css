@@ -1,0 +1,123 @@
+
+.resume-container {
+    font-family: 'Arial', sans-serif;
+    color: #333;
+    background: linear-gradient(to bottom right, #f3d7d7, #def6fc);
+    line-height: 1.6;
+    max-width: 900px;
+    margin: 2rem auto;
+    border-radius: 10px;
+    box-shadow: 0px 8px 20px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+/* Header section with gradient and rounded corners */
+.resume-header {
+    background: linear-gradient(135deg, #e0c9c9, #98d8d4);
+    color: white;
+    text-shadow: 2px 0.5px 5px rgba(0, 0, 0, 0.3);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    border-radius: 0px 10px 0px 10px;
+    box-shadow: 0px 3px 10px rgba(0,0,0,0.2);
+}
+
+/* Name and title in header */
+.resume-header h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.2rem;
+    letter-spacing: 1px;
+}
+
+.resume-header p {
+    font-size: 1.2rem;
+    margin-top: 0;
+    opacity: 0.9;
+}
+
+/* Resume sections */
+.resume-section {
+    padding: 1.8rem 2rem;
+    border-bottom: 1px solid #eee;
+}
+
+.resume-section:last-child {
+    border-bottom: none;
+}
+
+/* Section titles */
+.resume-section h3 {
+    color: #2f6d69;
+    border-bottom: 2px solid #2f6d69;
+    padding-bottom: 6px;
+    margin-bottom: 1rem;
+    font-weight: bolder;
+    font-size: 1.3rem;
+}
+
+/* List items for skills, experiences, etc. */
+.resume-section ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.resume-section ul li {
+    position: relative;
+    padding-left: 20px;
+    margin-bottom: 10px;
+}
+
+.resume-section ul li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: #4ecdc4;
+    font-weight: bold;
+}
+
+/* Highlight certain text */
+.highlight {
+    color: #ff6b6b;
+    font-weight: bold;
+}
+
+/* Optional hover effect for section headers */
+.resume-section h3:hover {
+    color: #4ecdc4;
+    transition: color 0.3s ease;
+}
+
+@media print {
+    /* Container */
+    .resume-container {
+        background: #f3d7d7 !important; /* fallback solid for gradient */
+        box-shadow: none !important;
+        color: #333 !important;
+    }
+
+    /* Header */
+    .resume-header {
+        background: #e0c9c9 !important; /* solid color fallback */
+        color: white !important;
+        text-shadow: none !important;
+        box-shadow: none !important;
+    }
+
+    /* Sections */
+    .resume-section {
+        background: #ffffff !important; /* subtle white background */
+        border-bottom: 1px solid #ddd !important;
+    }
+
+    /* Remove hover effects */
+    .resume-section:hover, .resume-section h3:hover {
+        background: inherit !important;
+        color: inherit !important;
+    }
+
+    /* Lists */
+    .resume-section ul li::before {
+        color: #4ecdc4 !important; /* retain accent for bullets */
+    }
+}
+

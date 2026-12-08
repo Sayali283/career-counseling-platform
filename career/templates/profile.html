@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div id="ajaxContent">
+
+    <div class="container py-4">
+        <div class="row">
+            <!-- Profile Picture Section -->
+            <div class="col-md-4 mb-4">
+                <div class="card shadow text-center border-0 rounded-4 profile-card">
+                    <div class="card-body">
+                        <h5 class="mb-3">Profile Picture</h5>
+                        <img src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}" 
+                             alt="Profile Picture"
+                             class="rounded-circle shadow" width="150" height="150"
+                             style="object-fit: cover;"
+                             onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+                        <p class="text-muted mt-3">{{ user.full_name }}</p>
+                        <p class="text-muted">{{ user.email }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Details Section -->
+            <div class="col-md-8">
+                <div class="card shadow border-0 rounded-4 profile-card">
+                    <div class="card-body">
+                        <h5 class="mb-3">Account Details</h5>
+
+                        {% if messages %}
+                            <div class="alert alert-info">
+                                {% for message in messages %}
+                                    <p>{{ message }}</p>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <strong>⚠ Form submission failed:</strong>
+                                <ul class="mb-0">
+                                    {% for field, errors in form.errors.items %}
+                                        {% for error in errors %}
+                                            <li><strong>{{ field|capfirst }}:</strong> {{ error|striptags }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        <!-- Profile Update Form -->
+                        <form method="POST" enctype="multipart/form-data" id="updateProfileForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="profile_update" value="true">
+
+                            <div class="mb-3">
+                                <label for="id_full_name" class="form-label">Full Name</label>
+                                <input type="text" name="full_name" id="id_full_name"
+                                       class="form-control" placeholder="Enter your full name"
+                                       value="{{ form.full_name.value|default_if_none:'' }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_username" class="form-label">Username</label>
+                                <input type="text" name="username" id="id_username"
+                                       class="form-control" disabled value="{{ user.username }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_email" class="form-label">Email Address</label>
+                                <input type="email" name="email" id="id_email"
+                                       class="form-control" readonly value="{{ user.email }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_profile_picture" class="form-label">Change Profile Image</label>
+                                <input type="file" name="profile_picture" id="id_profile_picture"
+                                       class="form-control">
+                            </div>
+
+                            <!-- 10th, 12th, and Graduation Percentage Fields -->
+                            <div class="mb-3">
+                                <label for="id_tenth_percentage" class="form-label">10th Grade Percentage</label>
+                                <input type="number" step="0.01" min="0" max="100" name="tenth_percentage" id="id_tenth_percentage"
+                                       class="form-control" placeholder="e.g., 75.89"
+                                       value="{{ form.tenth_percentage.value|default_if_none:'' }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_twelfth_percentage" class="form-label">12th Grade Percentage</label>
+                                <input type="number" step="0.01" min="0" max="100" name="twelfth_percentage" id="id_twelfth_percentage"
+                                       class="form-control" placeholder="e.g., 85.25"
+                                       value="{{ form.twelfth_percentage.value|default_if_none:'' }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_graduation_percentage" class="form-label">Graduation Percentage</label>
+                                <input type="number" step="0.01" min="0" max="100" name="graduation_percentage" id="id_graduation_percentage"
+                                       class="form-control" placeholder="e.g., 78.63"
+                                       value="{{ form.graduation_percentage.value|default_if_none:'' }}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_graduation_year" class="form-label">Graduation Year</label>
+                                <input type="number" name="graduation_year" id="id_graduation_year"
+                                       class="form-control" placeholder="Graduation Year"
+                                       min="1950" max="2100"
+                                       value="{{ form.graduation_year.value|default_if_none:'' }}"
+                                       title="Enter a 4-digit year between 1950 and 2100">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="id_graduation_stream" class="form-label">Graduation Stream</label>
+                                <select name="graduation_stream" id="id_graduation_stream" class="form-control" onchange="toggleOtherStream(this)">
+                                    {% for value, label in form.fields.graduation_stream.choices %}
+                                        <option value="{{ value }}"
+                                            {% if form.data.graduation_stream == value or form.initial.graduation_stream == value %}
+                                                selected
+                                            {% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="mb-3" id="other_stream_input"
+                                 style="display: {% if form.initial.graduation_stream == 'Other' or form.data.graduation_stream == 'Other' %}block{% else %}none{% endif %};">
+                                <label for="id_other_graduation_stream" class="form-label">Enter Your Stream</label>
+                                <input type="text" name="other_graduation_stream" id="id_other_graduation_stream"
+                                       class="form-control" placeholder="Enter your graduation stream manually"
+                                       value="{{ form.initial.other_graduation_stream|default:user.userprofile.other_graduation_stream|default_if_none:'' }}">
+                            </div>
+
+                            <script>
+                                function toggleOtherStream(select) {
+                                    const otherInput = document.getElementById('other_stream_input');
+                                    if (select.value === "Other") {
+                                        otherInput.style.display = 'block';
+                                    } else {
+                                        otherInput.style.display = 'none';
+                                        document.getElementById('id_other_graduation_stream').value = '';
+                                    }
+                                }
+                            </script>
+
+                            <div class="mb-3">
+                                <label for="id_resume" class="form-label">Upload Resume</label>
+                                <input type="file" name="resume" id="id_resume"
+                                       class="form-control">
+                            </div>
+
+                            <div class="d-grid mt-4">
+                                <button type="submit" class="btn btn-primary">Update Profile</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        <div class="toast-container position-fixed bottom-0 end-0 p-3">
+            {% for message in messages %}
+                <div class="toast align-items-center text-white bg-success border-0 show" role="alert">
+                    <div class="d-flex">
+                        <div class="toast-body">
+                            {{ message }}
+                        </div>
+                        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+</div>
+
+<!-- Scripts -->
+<script>
+    // Profile Picture Preview
+    document.getElementById('id_profile_picture').addEventListener('change', function (e) {
+        const [file] = e.target.files;
+        if (file) {
+            const preview = document.querySelector('img[alt="Profile Picture"]');
+            preview.src = URL.createObjectURL(file);
+        }
+    });
+
+    // Dynamic background adaptation for light/dark mode
+    function adaptProfileCardBackground() {
+        const theme = document.documentElement.getAttribute('data-theme');
+        const cards = document.querySelectorAll('.profile-card');
+        cards.forEach(card => {
+            if (theme === 'light') {
+                card.style.background = 'linear-gradient(to top right, #2c2c2c, #3a3b3c)';
+            } else {
+                card.style.background = 'linear-gradient(to top right, #fdfbfb, #ebedee)';
+            }
+        });
+    }
+    adaptProfileCardBackground();
+    const observer = new MutationObserver(adaptProfileCardBackground);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+
+{% endblock %}

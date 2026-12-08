@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .job-filters-container {
+        display: flex;
+        align-items: flex-end;
+        gap: 1rem;
+        padding: 1.5rem;
+        background-color: rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .filter-item {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+    .filter-item label {
+        font-size: 0.9rem;
+        color: #bdc3c7;
+        margin-bottom: 0.5rem;
+    }
+    .filter-item .input-group, .filter-item select {
+        width: 100%;
+    }
+    #searchButton {
+        height: 40px;
+        flex-shrink: 0;
+    }
+    .container #job-listings-container > p {
+        color: #ffffff !important;
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+    .card.mb-3 {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card.mb-3:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+</style>
+
+<div class="container mt-4">
+    <h2 class="text-center mb-4">Job Search</h2>
+
+    <div class="job-filters-container mb-4">
+        <div class="filter-item">
+            <label for="jobQueryInput">What</label>
+            <div class="input-group">
+                <i class="fas fa-search"></i>
+                <input type="text" id="jobQueryInput" class="form-control" placeholder="Job title or domain">
+            </div>
+        </div>
+        <div class="filter-item">
+            <label for="locationInput">Where</label>
+            <div class="input-group">
+                <i class="fas fa-map-marker-alt"></i>
+                <input type="text" id="locationInput" class="form-control" placeholder="City or 'remote'">
+            </div>
+        </div>
+        <div class="filter-item">
+            <label for="jobTypeSelect">Job Type</label>
+            <select id="jobTypeSelect" class="form-control">
+                <option value="">All Types</option>
+                <option value="FULLTIME">Full-time</option>
+                <option value="PARTTIME">Part-time</option>
+                <option value="INTERN">Internship</option>
+                <option value="CONTRACTOR">Contract</option>
+            </select>
+        </div>
+        <button id="searchButton" class="btn btn-primary">Find Jobs</button>
+    </div>
+
+    <h3 id="forYouHeading" class="mb-3" style="display: none;">For you</h3>
+    <div id="job-listings-container">
+        <p class="text-center text-muted">Searching for jobs...</p>
+    </div>
+</div>
+
+{{ initial_domains|json_script:"initial-domains-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const jobQueryInput = document.getElementById('jobQueryInput');
+    const locationInput = document.getElementById('locationInput');
+    const jobTypeSelect = document.getElementById('jobTypeSelect');
+    const searchButton = document.getElementById('searchButton');
+    const listingsContainer = document.getElementById('job-listings-container');
+    const forYouHeading = document.getElementById('forYouHeading');
+
+    function safeHttpUrl(url) {
+        if (!url) return null;
+        try {
+            const parsed = new URL(url);
+            return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function showStatusMessage(text, extraClass = 'text-muted') {
+        listingsContainer.replaceChildren();
+        const p = document.createElement('p');
+        p.className = `text-center ${extraClass}`;
+        p.textContent = text;
+        listingsContainer.appendChild(p);
+    }
+
+    const fetchAndDisplayJobs = async (domains, location, jobType) => {
+        if (!domains || domains.length === 0 || !domains[0]) {
+            showStatusMessage('Enter a search term to find jobs.');
+            return;
+        }
+
+        showStatusMessage('Searching for jobs...');
+
+        const domainsString = domains.join(',');
+        const locationString = location || 'India';
+
+        let apiUrl = `/api/jobs/?domains=${encodeURIComponent(domainsString)}&location=${encodeURIComponent(locationString)}`;
+        if (jobType) {
+            apiUrl += `&employment_type=${encodeURIComponent(jobType)}`;
+        }
+
+        try {
+            const response = await fetch(apiUrl);
+            const payload = await response.json();
+            if (!response.ok) {
+                showStatusMessage(payload.error || 'Unable to fetch jobs right now.', 'text-warning');
+                return;
+            }
+
+            listingsContainer.replaceChildren();
+
+            if (Array.isArray(payload) && payload.length > 0) {
+                payload.forEach(job => {
+                    const card = document.createElement('div');
+                    card.className = 'card mb-3';
+
+                    const body = document.createElement('div');
+                    body.className = 'card-body';
+
+                    const titleEl = document.createElement('h5');
+                    titleEl.className = 'card-title';
+                    titleEl.textContent = job.title || 'Untitled Role';
+
+                    const companyEl = document.createElement('h6');
+                    companyEl.className = 'card-subtitle mb-2 text-muted';
+                    companyEl.textContent = job.company_name || '';
+
+                    const locationEl = document.createElement('p');
+                    locationEl.className = 'card-text';
+                    locationEl.textContent = job.location || '';
+
+                    const applyLink = safeHttpUrl(job.apply_options?.[0]?.link);
+                    const applyAnchor = document.createElement('a');
+                    applyAnchor.target = '_blank';
+                    applyAnchor.rel = 'noopener noreferrer';
+                    if (applyLink) {
+                        applyAnchor.href = applyLink;
+                        applyAnchor.className = 'btn btn-sm btn-outline-primary';
+                        applyAnchor.textContent = 'Apply';
+                    } else {
+                        const searchTerm = encodeURIComponent(`${job.title || ''} ${job.company_name || ''}`.trim());
+                        applyAnchor.href = `https://www.google.com/search?q=${searchTerm}`;
+                        applyAnchor.className = 'btn btn-sm btn-secondary';
+                        applyAnchor.textContent = 'Find on Google';
+                    }
+
+                    body.append(titleEl, companyEl, locationEl, applyAnchor);
+                    card.appendChild(body);
+                    listingsContainer.appendChild(card);
+                });
+            } else {
+                showStatusMessage('No jobs found for this search.');
+            }
+        } catch (error) {
+            console.error('Failed to fetch jobs:', error);
+            showStatusMessage('Sorry, there was an error fetching jobs. Please try again later.', 'text-danger');
+        }
+    };
+
+    const initialDomainsEl = document.getElementById('initial-domains-data');
+    const initialDomains = initialDomainsEl ? JSON.parse(initialDomainsEl.textContent) : [];
+
+    if (initialDomains.length === 1) {
+        jobQueryInput.value = initialDomains[0];
+        fetchAndDisplayJobs(initialDomains, 'India', '');
+    } else if (initialDomains.length > 1) {
+        forYouHeading.style.display = 'block';
+        fetchAndDisplayJobs(initialDomains, 'India', '');
+    } else {
+        showStatusMessage('Take an assessment to get personalized job recommendations!');
+    }
+
+    const performSearch = () => {
+        const query = jobQueryInput.value.trim();
+        const location = locationInput.value.trim();
+        const jobType = jobTypeSelect.value;
+        forYouHeading.style.display = 'none';
+        fetchAndDisplayJobs(query ? [query] : [], location, jobType);
+    };
+
+    searchButton.addEventListener('click', performSearch);
+});
+</script>
+{% endblock %}

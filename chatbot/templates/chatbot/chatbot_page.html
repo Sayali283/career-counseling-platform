@@ -1,0 +1,122 @@
+{% extends "chatbot_base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { background-color: #f4f6f9; }
+.container-chat { display: flex; max-width: 1000px; margin: 40px auto; height: 80vh; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.2); background-color: #ffffff; }
+.chat-sidebar { width: 220px; border-right: 1px solid #dee2e6; background-color: #f8f9fa; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.chat-main { flex: 1; display: flex; flex-direction: column; }
+.chat-header { background-color: #0d6efd; color: white; padding: 15px 20px; font-size: 1.25rem; font-weight: 600; }
+.chat-messages { flex: 1; padding: 20px; overflow-y: auto; background-color: #f8f9fa; display: flex; flex-direction: column; }
+.msg { padding: 10px 15px; border-radius: 20px; margin-bottom: 10px; max-width: 70%; word-wrap: break-word; }
+.msg.user { background-color: #0d6efd; color: white; align-self: flex-end; }
+.msg.bot { background-color: #e9ecef; color: #212529; align-self: flex-start; }
+.chat-input { display: flex; padding: 10px 15px; border-top: 1px solid #dee2e6; background-color: #ffffff; }
+.chat-input input { flex: 1; padding: 10px 15px; border-radius: 50px; border: 1px solid #ced4da; outline: none; }
+.chat-input button { margin-left: 10px; border-radius: 50px; padding: 10px 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="container-chat">
+    <div class="chat-sidebar">
+        <h5 class="chat-controls mb-2">Career Assistant</h5>
+        <button class="btn btn-primary" onclick="startNewChat()">Start New Chat</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary mt-auto">Back to Dashboard</a>
+    </div>
+
+    <div class="chat-main">
+        <div class="chat-header">Career Counseling Chatbot</div>
+        <div class="chat-messages" id="chat"></div>
+        <div class="chat-input">
+            <input id="input" type="text" maxlength="2000" placeholder="Type your career question..." />
+            <button class="btn btn-primary" onclick="send()">Send</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const input = document.getElementById("input");
+const chat = document.getElementById("chat");
+
+function getCsrfToken() {
+    const tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (tokenInput) return tokenInput.value;
+    const cookie = document.cookie.split("; ").find(row => row.startsWith("csrftoken="));
+    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
+}
+
+input.addEventListener("keypress", function(e) { if (e.key === "Enter") send(); });
+
+async function loadPreviousMessages() {
+    try {
+        const res = await fetch("/chatbot/get_messages/");
+        if (!res.ok) return;
+        const data = await res.json();
+        data.messages.forEach(msg => addMessage(msg.sender, msg.text, false));
+        scrollToBottom();
+    } catch (err) {
+        console.error("Failed to load previous messages", err);
+    }
+}
+
+function addMessage(sender, text, scroll=true) {
+    const div = document.createElement("div");
+    div.className = "msg " + sender;
+    div.innerText = text;
+    chat.appendChild(div);
+    if (scroll) scrollToBottom();
+}
+
+async function send() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    addMessage("user", text);
+    input.value = "";
+
+    try {
+        const res = await fetch("/chatbot/chat/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCsrfToken()
+            },
+            body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            addMessage("bot", data.error || "Unable to get a response right now.");
+            return;
+        }
+        addMessage("bot", data.reply);
+    } catch (err) {
+        addMessage("bot", "Oops! Something went wrong. Try again later.");
+    }
+}
+
+async function startNewChat() {
+    if (!confirm("Are you sure? This will clear the current chat.")) return;
+    const res = await fetch("/chatbot/new_chat/", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCsrfToken()
+        }
+    });
+    if (res.ok) {
+        chat.innerHTML = "";
+    }
+}
+
+function scrollToBottom() {
+    chat.scrollTop = chat.scrollHeight;
+}
+
+loadPreviousMessages();
+</script>
+{% endblock %}

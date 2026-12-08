@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- Load the current resume template CSS -->
+<link id="resume-template-css" rel="stylesheet" href="{% static 'resume_builder/css/templates/' %}{{ resume.template|lower }}.css">
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap">
+        <h2>{{ resume.full_name }} - Resume</h2>
+        <div class="btn-group mt-2">
+            <a href="{% url 'resume_builder:resume_list' %}" class="btn btn-secondary">Back to List</a>
+            <a href="{% url 'resume_builder:resume_edit' resume.id %}" class="btn btn-primary">Edit Resume</a>
+            
+            <!-- Template Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-info dropdown-toggle" type="button" id="templateDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    🎨 Template: {{ resume.get_template_display }}
+                </button>
+
+                <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="templateDropdown" style="min-width: 320px;">
+                    <li class="dropdown-header">Change Resume Style</li>
+                    {% for key, tpl in template_config.items %}
+                    <li>
+                        <a class="dropdown-item template-option d-flex align-items-center {% if resume.template == key %}active{% endif %}"
+                           href="#"
+                           data-template="{{ key }}">
+                            <div class="template-preview-small {{ tpl.preview_class }} me-3"></div>
+                            <div>
+                                <div class="fw-bold">{{ tpl.icon }} {{ tpl.label }}</div>
+                                <small class="text-muted">{{ tpl.description }}</small>
+                            </div>
+                        </a>
+                    </li>
+                    {% endfor %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li class="dropdown-header text-muted">
+                        <small>Tip: Use Alt+1 to Alt+{{ template_config|length }} for quick switching</small>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Download PDF Button -->
+            <button onclick="downloadPDF()" class="btn btn-success ms-2">
+                <i class="fas fa-download"></i> Download PDF
+            </button>
+        </div>
+    </div>
+    
+    <!-- Resume Card -->
+    <div class="resume-container mt-4 p-4">
+        <!-- Header -->
+        <div class="resume-header text-center mb-4">
+            <h1>{{ resume.full_name }}</h1>
+            <p>{{ resume.email }} | {{ resume.country_code }} {{ resume.phone }}</p>
+        </div>
+        
+        <!-- Education -->
+        {% if resume.educations.exists %}
+        <div class="resume-section mb-4">
+            <h3>EDUCATION</h3>
+            {% for education in resume.educations.all %}
+            <div class="education-item mb-3">
+                <div class="d-flex justify-content-between">
+                    <h5>
+                        {{ education.degree }}
+                        {% if education.level != 'other' %}<small>({{ education.get_level_display }})</small>{% endif %}
+                    </h5>
+                    <strong>{{ education.year }}</strong>
+                </div>
+                <p>{{ education.institution }}</p>
+                {% if education.grade %}<p><strong>Grade:</strong> {{ education.grade }}</p>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Work Experience -->
+        {% if resume.experiences.exists %}
+        <div class="resume-section mb-4">
+            <h3>WORK EXPERIENCE</h3>
+            {% for experience in resume.experiences.all %}
+            <div class="experience-item mb-3">
+                <div class="d-flex justify-content-between">
+                    <h5>{{ experience.job_title }}</h5>
+                    <strong>{{ experience.start_date }} - {{ experience.end_date }}</strong>
+                </div>
+                <p>{{ experience.company }}</p>
+                {% if experience.description %}<div style="white-space: pre-line;">{{ experience.description }}</div>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Skills -->
+        {% if resume.skills %}
+        <div class="resume-section mb-4">
+            <h3>SKILLS</h3>
+            <div style="white-space: pre-line;">{{ resume.skills }}</div>
+        </div>
+        {% endif %}
+        
+        <!-- Projects -->
+        {% if resume.projects %}
+        <div class="resume-section mb-4">
+            <h3>PROJECTS</h3>
+            <div style="white-space: pre-line;">{{ resume.projects }}</div>
+        </div>
+        {% endif %}
+        
+        <!-- Certifications -->
+        {% if resume.certifications %}
+        <div class="resume-section mb-4">
+            <h3>CERTIFICATIONS & ACHIEVEMENTS</h3>
+            <div style="white-space: pre-line;">{{ resume.certifications }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- CSRF token for AJAX -->
+{% csrf_token %}
+
+<!-- Inline CSS for template previews, responsive tweaks, and print styling -->
+<style>
+.template-preview-small {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    flex-shrink: 0;
+}
+.modern-demo { background: linear-gradient(135deg, #667eea, #764ba2); }
+.professional-demo { background: #2c3e50; border-left: 3px solid #e74c3c; }
+.creative-demo { background: linear-gradient(45deg, #ff6b6b, #4ecdc4); }
+.template-option.active { background-color: #e3f2fd; border-left: 3px solid #2196f3; }
+.template-option:hover { background-color: #f8f9fa; }
+.dropdown-menu-lg-end { min-width: 320px !important; }
+
+.resume-container { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; }
+.resume-section { margin-bottom: 2rem; }
+.education-item, .experience-item { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #eee; }
+.education-item:last-child, .experience-item:last-child { border-bottom: none; }
+
+.pdf-hidden .btn-group,
+.pdf-hidden .template-option,
+.pdf-hidden .dropdown {
+    display: none !important;
+}
+.pdf-hidden.resume-container {
+    border: none !important;
+    box-shadow: none !important;
+}
+@media print {
+    .btn-group, .template-option, .dropdown { display: none !important; }
+    .resume-container { border: none !important; box-shadow: none !important; }
+    body { background: white !important; }
+}
+@media (max-width: 768px) {
+    .resume-container { padding: 1rem !important; }
+    .d-flex.justify-content-between { flex-direction: column; align-items: flex-start; }
+}
+</style>
+
+<!-- Include html2pdf.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<!-- JS: Template switching, PDF download, and keyboard shortcuts -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const templateCssLink = document.getElementById('resume-template-css');
+    const templateOptions = document.querySelectorAll('.template-option');
+    const dropdownButton = document.getElementById('templateDropdown');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const resumeId = {{ resume.id }};
+
+    // Hover preview for templates
+    templateOptions.forEach(option => {
+        const template = option.getAttribute('data-template');
+
+        option.addEventListener('mouseenter', () => {
+            templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + template + '.css';
+        });
+
+        option.addEventListener('mouseleave', () => {
+            templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
+        });
+
+        // Click: Save new template
+        option.addEventListener('click', event => {
+            event.preventDefault();
+            dropdownButton.innerHTML = '🔄 Switching...';
+            dropdownButton.disabled = true;
+
+            fetch(`/resume/change-template/${resumeId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-CSRFToken': csrfToken
+                },
+                body: `template=${template}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('✅ Template changed successfully! Reloading...');
+                    setTimeout(() => window.location.reload(), 500);
+                } else {
+                    alert('❌ ' + data.error);
+                    templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
+                    dropdownButton.innerHTML = `🎨 Template: {{ resume.get_template_display }}`;
+                    dropdownButton.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('❌ Network error');
+                templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
+                dropdownButton.innerHTML = `🎨 Template: {{ resume.get_template_display }}`;
+                dropdownButton.disabled = false;
+            });
+        });
+    });
+});
+
+// Download PDF function (preserves all styling)
+function downloadPDF() {
+    const element = document.querySelector('.resume-container');
+    element.classList.add('pdf-hidden'); // hide controls during PDF generation
+
+    const opt = {
+        margin: 0.5,
+        filename: '{{ resume.full_name|slugify }}-Resume.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+        element.classList.remove('pdf-hidden'); // restore controls after download
+    });
+}
+
+// Keyboard shortcuts Alt+1..Alt+N
+document.addEventListener('keydown', function(e) {
+    if (!e.altKey || e.ctrlKey || e.shiftKey) return;
+    let template = null;
+    switch(e.key) {
+        case '1': template = 'modern'; break;
+        case '2': template = 'professional'; break;
+        case '3': template = 'creative'; break;
+    }
+    if (template) changeTemplate(template);
+});
+
+// Function to switch template via keyboard
+function changeTemplate(template) {
+    const resumeId = {{ resume.id }};
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    fetch(`/resume/change-template/${resumeId}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': csrfToken
+        },
+        body: `template=${template}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) window.location.reload();
+        else alert('❌ ' + data.error);
+    })
+    .catch(err => alert('❌ Network error'));
+}
+</script>
+
+{% endblock %}

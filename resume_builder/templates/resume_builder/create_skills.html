@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            {% if form.errors or form.non_field_errors %}
+            <div class="alert alert-danger">
+                <h5>Please fix the errors below:</h5>
+                {{ form.non_field_errors }}
+                {{ form.errors }}
+            </div>
+            {% endif %}
+
+            <div class="progress mb-4" style="height: 8px;">
+                <div class="progress-bar" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">Step 4: Skills &amp; Achievements</h4>
+                    <small>Final step - showcase your skills, projects, and accomplishments</small>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-4">
+                            <h5>Technical Skills</h5>
+                            <div class="mb-3">
+                                <label class="form-label" for="{{ form.skills.id_for_label }}">List your skills (one per line or comma separated)</label>
+                                {{ form.skills }}
+                                <small class="form-text text-muted">Example: Python, Django, JavaScript, HTML/CSS, SQL, Git, React, AWS</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5>Projects</h5>
+                            <div class="mb-3">
+                                <label class="form-label" for="{{ form.projects.id_for_label }}">Describe your key projects (one per line)</label>
+                                {{ form.projects }}
+                                <small class="form-text text-muted">Example: Career Counseling Platform - Built with Django, Bootstrap 5, and Gemini API (https://github.com/...)</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5>Certifications &amp; Achievements</h5>
+                            <div class="mb-3">
+                                <label class="form-label" for="{{ form.certifications.id_for_label }}">List your certifications, awards, or achievements</label>
+                                {{ form.certifications }}
+                                <small class="form-text text-muted">Example: AWS Certified Developer, Google IT Support Professional, Hackathon Winner</small>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Be specific and use action words. Quantify your achievements when possible.
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}" class="btn btn-secondary">← Back</a>
+                            <button type="submit" class="btn btn-success">Complete Resume 🎉</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control {
+        border-radius: 6px;
+        padding: 12px;
+        border: 1px solid #ddd;
+        resize: vertical;
+    }
+    textarea.form-control {
+        min-height: 120px;
+    }
+    .form-control:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
+    }
+    h5 {
+        color: #28a745;
+        border-bottom: 2px solid #28a745;
+        padding-bottom: 8px;
+        margin-bottom: 20px;
+    }
+    .progress-bar {
+        background-color: #28a745;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach(textarea => {
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+        textarea.dispatchEvent(new Event('input'));
+    });
+
+    function createCounter(textarea, maxChars = 1000) {
+        if (!textarea) return;
+        const counter = document.createElement('div');
+        counter.className = 'form-text text-end';
+        const span = document.createElement('span');
+        span.className = 'char-count';
+        span.textContent = '0';
+        counter.append(span, `/${maxChars} characters`);
+        textarea.parentNode.appendChild(counter);
+
+        textarea.addEventListener('input', function() {
+            const count = this.value.length;
+            span.textContent = count;
+            counter.classList.toggle('text-danger', count > maxChars);
+        });
+        textarea.dispatchEvent(new Event('input'));
+    }
+
+    createCounter(document.getElementById('id_skills'));
+    createCounter(document.getElementById('id_projects'));
+    createCounter(document.getElementById('id_certifications'));
+});
+</script>
+{% endblock %}

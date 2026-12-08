@@ -1,0 +1,225 @@
+{% load static %}
+{% load socialaccount %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signup | Career Counseling</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+
+
+  <style>
+    body {
+      background: url("{% static 'images/ChatGPT1.png' %}") no-repeat center center/cover;
+      background-attachment: fixed;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: #212529;
+      transition: background 0.4s ease-in-out, color 0.3s;
+    }
+
+    .signup-container {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1rem;
+      padding: 2rem;
+      color: #212529;
+      width: 100%;
+      max-width: 460px;
+      transition: all 0.4s ease-in-out;
+    }
+
+    .form-control {
+      background-color: rgba(255, 255, 255, 0.9);
+      border: 1px solid #ced4da;
+      color: #212529;
+      height: 2.75rem;
+      transition: all 0.4s ease-in-out;
+    }
+
+    .form-control::placeholder {
+      color: #adb5bd;
+    }
+
+    .dark-mode {
+      background: url("{% static 'images/ChatGPT.png' %}") no-repeat center center/cover !important;
+      background-attachment: fixed;
+      color: #f0f0f0;
+    }
+
+    .dark-mode .signup-container {
+      background: rgba(0, 0, 0, 0.4);
+      color: #f0f0f0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .dark-mode .form-control {
+      background-color: rgba(40, 40, 40, 0.9);
+      color: #f0f0f0;
+      border: 1px solid #666;
+    }
+
+    .dark-mode .form-control::placeholder {
+      color: #aaa;
+    }
+
+   
+
+    .dark-toggle-btn {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 999;
+    }
+
+    .form-label {
+      font-weight: 500;
+    }
+
+    .invalid-feedback {
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dark Mode Toggle -->
+  <div class="dark-toggle-btn">
+    <button class="btn btn-dark" id="darkModeToggle"><i class="fas fa-moon"></i></button>
+  </div>
+
+  <h2 class="text-center mt-4 fw-semibold">Create Account</h2>
+
+  <div class="container d-flex justify-content-center align-items-center flex-grow-1 my-4">
+    <div class="signup-container shadow-lg">
+
+      <form method="POST" action="{% url 'signup' %}" novalidate>
+        {% csrf_token %}
+
+        <!-- Username -->
+        <div class="mb-3">
+          <label for="id_username" class="form-label">Username</label>
+          <input type="text" class="form-control {% if form.username.errors %}is-invalid{% endif %}" id="id_username" name="username" value="{{ form.username.value }}" placeholder="Username" required />
+          {% for error in form.username.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Email -->
+        <div class="mb-3">
+          <label for="id_email" class="form-label">Email</label>
+          <input type="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}" id="id_email" name="email" value="{{ form.email.value }}" placeholder="Email" required />
+          {% for error in form.email.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Full Name -->
+        <div class="mb-3">
+          <label for="id_full_name" class="form-label">Full Name</label>
+          <input type="text" class="form-control {% if form.full_name.errors %}is-invalid{% endif %}" id="id_full_name" name="full_name" value="{{ form.full_name.value }}" placeholder="Full Name" required />
+          {% for error in form.full_name.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Password -->
+        <div class="mb-3 position-relative">
+          <label for="signupPassword" class="form-label">Password</label>
+          <input type="password" class="form-control {% if form.password1.errors %}is-invalid{% endif %}" name="password1" id="signupPassword" placeholder="Password" required />
+          <i class="fas fa-eye toggle-password" onclick="togglePassword('signupPassword', this)"></i>
+          {% for error in form.password1.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="mb-3 position-relative">
+          <label for="signupConfirm" class="form-label">Confirm Password</label>
+          <input type="password" class="form-control {% if form.password2.errors %}is-invalid{% endif %}" name="password2" id="signupConfirm" placeholder="Confirm Password" required />
+          <i class="fas fa-eye toggle-password" onclick="togglePassword('signupConfirm', this)"></i>
+          {% for error in form.password2.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        
+         <!-- Terms -->
+<div class="form-check mb-3">
+  <input class="form-check-input" type="checkbox" id="termsCheck" required>
+  <label class="form-check-label" for="termsCheck">
+    I agree to the 
+    <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" class="text-primary text-decoration-underline">
+      Terms and Conditions
+    </a>
+  </label>
+  <div class="invalid-feedback">You must agree before submitting.</div>
+</div>
+
+
+        <button type="submit" class="btn btn-primary w-100">Sign Up</button>
+
+        <div class="d-grid mt-3">
+    <a href="{% provider_login_url 'google' %}" class="btn btn-danger">
+        <i class="fab fa-google me-2"></i> Log In with Google
+    </a>
+</div>
+
+
+        <p class="text-center mt-3">Already have an account?
+          <a href="{% url 'login' %}" class="text-decoration-none">Log In</a>
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function togglePassword(id, icon) {
+      const input = document.getElementById(id);
+      const isVisible = input.type === "text";
+      input.type = isVisible ? "password" : "text";
+      icon.classList.toggle('fa-eye');
+      icon.classList.toggle('fa-eye-slash');
+    }
+
+    // Password match live validation
+    document.getElementById("signupConfirm").addEventListener("input", function () {
+      const pass = document.getElementById("signupPassword").value;
+      const confirm = this.value;
+      this.setCustomValidity(pass !== confirm ? "Passwords do not match" : "");
+    });
+
+    // Persist dark mode
+    const darkToggle = document.getElementById('darkModeToggle');
+    const body = document.body;
+    if (localStorage.getItem('dark-mode') === 'true') body.classList.add('dark-mode');
+    darkToggle.addEventListener('click', function () {
+      body.classList.toggle('dark-mode');
+      localStorage.setItem('dark-mode', body.classList.contains('dark-mode'));
+    });
+
+    // Bootstrap validation
+    (() => {
+      'use strict';
+      const forms = document.querySelectorAll('form');
+      forms.forEach(form => {
+        form.addEventListener('submit', e => {
+          if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+          form.classList.add('was-validated');
+        }, false);
+      });
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

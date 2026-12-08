@@ -1,0 +1,18 @@
+.resume-container {
+    font-family: 'Times New Roman', serif;
+    color: #222;
+    line-height: 1.5;
+}
+
+.resume-header {
+    background: linear-gradient(135deg, #434343, #000000);
+    color: white;
+    padding: 2rem;
+    border-bottom: 3px solid #8b0000;
+}
+
+.resume-section h3 {
+    color: #8b0000;
+    border-bottom: 1px solid #8b0000;
+    padding-bottom: 5px;
+}

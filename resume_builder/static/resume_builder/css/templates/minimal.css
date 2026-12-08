@@ -1,0 +1,19 @@
+.resume-container {
+    font-family: 'Arial', sans-serif;
+    color: #333;
+    line-height: 1.6;
+}
+
+.resume-header {
+    background: #f8f9fa;
+    color: #333;
+    padding: 2rem;
+    border: 2px solid #333;
+    text-align: center;
+}
+
+.resume-section h3 {
+    color: #333;
+    border-bottom: 1px solid #333;
+    padding-bottom: 6px;
+}

@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="hero text-center py-5 bg-dark text-white">
+  <div class="container">
+    <h1 class="display-5 fw-bold">Explore Free Courses by Domain</h1>
+    <p class="lead">Handpicked open learning resources to help you grow in your chosen tech path.</p>
+  </div>
+</div>
+
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mb-4">
+    <div class="mb-3 mb-md-0">
+      <select id="domainFilter" class="form-select">
+        <option value="all">All Domains</option>
+        {% for domain_name, _ in domains.items %}
+          <option value="{{ domain_name|slugify }}">{{ domain_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="input-group w-50">
+      <input type="text" id="searchBox" class="form-control" placeholder="Search for a course...">
+      <span class="input-group-text"><i class="fas fa-search"></i></span>
+    </div>
+  </div>
+
+  <div id="coursesContainer" class="d-flex flex-wrap gap-3 mb-5"></div>
+
+  <div class="recent-section mb-5">
+    <h3 class="mb-3"><i class="fas fa-history me-2"></i> Recently Viewed</h3>
+    <div id="recentCourses" class="d-flex flex-wrap gap-3"></div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const searchBox = document.getElementById('searchBox');
+  const domainFilter = document.getElementById('domainFilter');
+  const container = document.getElementById('coursesContainer');
+  const recentContainer = document.getElementById('recentCourses');
+
+  function safeHttpUrl(url) {
+    if (!url) return '';
+    try {
+      const parsed = new URL(url, window.location.origin);
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function saveToRecent(title, domain, link) {
+    let recent = [];
+    try {
+      recent = JSON.parse(localStorage.getItem('recentCourses') || '[]');
+    } catch {
+      recent = [];
+    }
+    recent = recent.filter(c => c.title !== title);
+    recent.unshift({ title, domain, link });
+    if (recent.length > 5) recent.pop();
+    localStorage.setItem('recentCourses', JSON.stringify(recent));
+    renderRecent();
+  }
+
+  function renderRecent() {
+    let recent = [];
+    try {
+      recent = JSON.parse(localStorage.getItem('recentCourses') || '[]');
+    } catch {
+      recent = [];
+    }
+    recentContainer.replaceChildren();
+    if (recent.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'text-muted';
+      empty.textContent = 'No recently viewed courses yet.';
+      recentContainer.appendChild(empty);
+      return;
+    }
+    recent.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'card shadow-sm p-3';
+      card.style.width = '18rem';
+
+      const heading = document.createElement('h6');
+      heading.className = 'fw-bold mb-1';
+      heading.textContent = c.title || '';
+
+      const domainP = document.createElement('p');
+      domainP.className = 'small text-muted mb-2';
+      domainP.textContent = c.domain || '';
+
+      card.append(heading, domainP);
+
+      const safeLink = safeHttpUrl(c.link);
+      if (safeLink) {
+        const anchor = document.createElement('a');
+        anchor.href = safeLink;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        anchor.className = 'btn btn-sm btn-outline-primary';
+        anchor.textContent = 'Visit Again';
+        card.appendChild(anchor);
+      }
+      recentContainer.appendChild(card);
+    });
+  }
+
+  async function fetchCourses() {
+    const query = searchBox.value.trim();
+    const domain = domainFilter.value;
+
+    try {
+      const res = await fetch(
+        `/search_courses/?q=${encodeURIComponent(query)}&domain=${encodeURIComponent(domain)}`
+      );
+      if (!res.ok) throw new Error('Failed to load courses');
+      const data = await res.json();
+
+      container.replaceChildren();
+      const courses = Array.isArray(data.courses) ? data.courses : [];
+      if (courses.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'text-light';
+        msg.textContent = 'No courses matched your search.';
+        container.appendChild(msg);
+        return;
+      }
+
+      courses.forEach(course => {
+        const card = document.createElement('div');
+        card.className = 'card course-card p-3';
+        card.style.width = '18rem';
+
+        const safeImage = safeHttpUrl(course.image);
+        if (safeImage) {
+          const img = document.createElement('img');
+          img.src = safeImage;
+          img.className = 'card-img-top mb-2';
+          img.alt = course.title || 'Course image';
+          img.style.maxHeight = '140px';
+          img.style.objectFit = 'contain';
+          card.appendChild(img);
+        }
+
+        const titleEl = document.createElement('h5');
+        titleEl.className = 'card-title';
+        titleEl.textContent = course.title || '';
+
+        const domainBadge = document.createElement('span');
+        domainBadge.className = 'badge bg-secondary mb-2 align-self-start';
+        domainBadge.textContent = course.domain || '';
+
+        const descEl = document.createElement('p');
+        descEl.className = 'card-text';
+        descEl.textContent = course.description || '';
+
+        card.append(titleEl, domainBadge, descEl);
+
+        const safeLink = safeHttpUrl(course.link);
+        if (safeLink) {
+          const btn = document.createElement('a');
+          btn.href = safeLink;
+          btn.target = '_blank';
+          btn.rel = 'noopener noreferrer';
+          btn.className = 'btn btn-sm btn-primary mt-auto';
+          btn.textContent = 'Visit';
+          btn.addEventListener('click', () => {
+            saveToRecent(course.title || '', course.domain || domain, safeLink);
+          });
+          card.appendChild(btn);
+        }
+
+        container.appendChild(card);
+      });
+    } catch (err) {
+      container.replaceChildren();
+      const errMsg = document.createElement('p');
+      errMsg.className = 'text-danger';
+      errMsg.textContent = 'Unable to load courses right now.';
+      container.appendChild(errMsg);
+    }
+  }
+
+  searchBox.addEventListener('input', fetchCourses);
+  domainFilter.addEventListener('change', fetchCourses);
+  fetchCourses();
+  renderRecent();
+});
+</script>
+
+<style>
+  .hero {
+    background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+  }
+  .domain-section h2 {
+    border-left: 5px solid #007bff;
+    padding-left: 10px;
+  }
+  .course-card {
+    transition: transform 0.2s ease-in-out;
+  }
+  .course-card:hover {
+    transform: translateY(-5px);
+  }
+  .recent-section .card {
+    min-width: 220px;
+    background: #f8f9fa;
+  }
+</style>
+{% endblock %}

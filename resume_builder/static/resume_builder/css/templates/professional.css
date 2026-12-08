@@ -1,0 +1,128 @@
+/* Main container */
+.resume-container {
+    font-family: 'Helvetica Neue', 'Arial', sans-serif;
+    color: #ecf0f1;
+    background: #121212; /* very dark gray */
+    max-width: 900px;
+    margin: 3rem auto;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    overflow: hidden;
+    padding-bottom: 2rem;
+}
+
+/* Header */
+.resume-header {
+    background: linear-gradient(135deg, #1f2a38, #1abc9c);
+    color: #ecf0f1;
+    text-align: center;
+    padding: 3rem 2rem;
+    border-radius: 0 0 15px 15px;
+    box-shadow: inset 0 -3px 8px rgba(0,0,0,0.3);
+}
+
+.resume-header h1 {
+    font-size: 2.8rem;
+    margin: 0.2rem 0;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+}
+
+.resume-header p {
+    font-size: 1.2rem;
+    margin-top: 0.5rem;
+    opacity: 0.85;
+    font-weight: 400;
+}
+
+/* Resume sections with left accent bar */
+.resume-section {
+    padding: 1.8rem 2rem;
+    border-left: 4px solid #1abc9c;
+    margin: 1.2rem 2rem;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.02); /* subtle contrast */
+    transition: background 0.3s ease;
+}
+
+.resume-section:last-child {
+    margin-bottom: 2rem;
+    border-bottom: none;
+}
+
+/* Section titles */
+.resume-section h3 {
+    color: #1abc9c;
+    font-size: 1.4rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.resume-section h3:hover {
+    color: #f1c40f;
+    transition: color 0.3s ease;
+}
+
+/* Lists */
+.resume-section ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+.resume-section ul li {
+    position: relative;
+    padding-left: 18px;
+    margin-bottom: 10px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #d0d7de;
+}
+
+.resume-section ul li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: #1abc9c;
+    font-weight: bold;
+    font-size: 0.8rem;
+}
+
+/* Highlights */
+.highlight {
+    color: #f39c12; /* gold accent */
+    font-weight: 600;
+}
+
+/* Small / secondary text */
+.resume-section small {
+    color: #7f8c8d;
+}
+
+/* Section hover effect */
+.resume-section:hover {
+    background: rgba(26, 188, 156, 0.05);
+}
+
+/* Optional header name shadow */
+.resume-header h1 {
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+}
+
+@media print {
+    body, .resume-container, .resume-section, .resume-header {
+        -webkit-print-color-adjust: exact; /* Chrome/Safari */
+        print-color-adjust: exact;        /* Firefox */
+        color-adjust: exact;              /* fallback */
+        background: inherit !important;   /* force background */
+        box-shadow: none;                 /* remove shadows for cleaner print */
+    }
+
+    .resume-section:hover, .resume-section h3:hover {
+        background: inherit !important;
+        color: inherit !important;
+    }
+}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'roadmap/roadmap.css' %}">
+{% endblock %}
+
+{% block content %}
+  {% include "Domains/"|add:domain_folder|add:"/roadmap_single.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script src="{% static 'roadmap/roadmap.js' %}"></script>
+<script>AOS.init();</script>
+{% endblock %}
