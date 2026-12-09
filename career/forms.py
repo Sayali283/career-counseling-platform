@@ -2,10 +2,10 @@ import os
 import re
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from .models import CustomUser, UserProfile
+from .models import CustomUser
 from .validators import validate_password
 
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -201,43 +201,3 @@ class ProfileForm(forms.ModelForm):
         if stream == "Other" and not other:
             self.add_error("other_graduation_stream", "Please enter your graduation stream.")
         return cleaned
-
-
-class CustomPasswordChangeForm(PasswordChangeForm):
-    old_password = forms.CharField(
-        label="Old Password",
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "Old Password"}),
-    )
-    new_password1 = forms.CharField(
-        label="New Password",
-        strip=False,
-        widget=forms.PasswordInput(attrs={"class": "form-control", "placeholder": "New Password"}),
-    )
-    new_password2 = forms.CharField(
-        label="Confirm New Password",
-        strip=False,
-        widget=forms.PasswordInput(
-            attrs={"class": "form-control", "placeholder": "Confirm New Password"}
-        ),
-    )
-
-
-class ProfileUpdateForm(forms.ModelForm):
-    class Meta:
-        model = CustomUser
-        fields = ["first_name", "email", "profile_picture"]
-
-
-class UserProfileForm(forms.ModelForm):
-    class Meta:
-        model = UserProfile
-        fields = ["other_graduation_stream"]
-        widgets = {
-            "other_graduation_stream": forms.TextInput(
-                attrs={
-                    "class": "form-control",
-                    "placeholder": "Enter your graduation stream manually",
-                }
-            ),
-        }

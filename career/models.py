@@ -136,11 +136,6 @@ class Domain(models.Model):
         return self.DomainName
 
 
-class DomainModel(models.Model):
-    name = models.CharField(max_length=100)
-    description = models.TextField()
-
-
 class DomainQuestion(models.Model):
     Domain = models.ForeignKey(Domain, on_delete=models.CASCADE, related_name="questions")
     DomainQuestionID = models.AutoField(primary_key=True)

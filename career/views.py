@@ -216,11 +216,6 @@ def domain_list_view(request):
 
 
 @login_required
-def domain_test_view(request, domain_id):
-    return redirect("start_test", domain_id=domain_id)
-
-
-@login_required
 def start_test(request, domain_id):
     domain = get_object_or_404(Domain, DomainID=domain_id)
     all_questions = list(DomainQuestion.objects.filter(Domain=domain))

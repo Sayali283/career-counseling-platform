@@ -31,9 +31,6 @@ class ResumeSkillsForm(forms.ModelForm):
             'projects': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'certifications': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
         }
-        """labels = {
-            'template': ' Choose resume Template',
-        }"""
 
 
 class EducationForm(forms.ModelForm):

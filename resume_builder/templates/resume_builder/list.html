@@ -75,28 +75,4 @@
         border-color: #2980b9;
     }
 </style>
-
-<script>
-    // Confirm before deleting
-    function confirmDelete(resumeId) {
-        if (confirm('Are you sure you want to delete this resume? This action cannot be undone.')) {
-            // If using a separate delete confirmation page, this would redirect
-            // window.location.href = "{% url 'resume_builder:resume_delete' 0 %}".replace('0', resumeId);
-        }
-        return false;
-    }
-    
-    // Add some interactive effects
-    document.addEventListener('DOMContentLoaded', function() {
-        const cards = document.querySelectorAll('.card');
-        cards.forEach(card => {
-            card.addEventListener('mouseenter', function() {
-                this.style.transform = 'translateY(-2px)';
-            });
-            card.addEventListener('mouseleave', function() {
-                this.style.transform = 'translateY(0)';
-            });
-        });
-    });
-</script>
 {% endblock %}

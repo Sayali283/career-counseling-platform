@@ -40,7 +40,6 @@ urlpatterns = [
     path("profile/", views.profile_view, name="profile"),
     path("assessment/", views.assessment_view, name="assessment"),
     path("domains/", views.domain_list_view, name="domain_list"),
-    path("domain-test/<int:domain_id>/", views.domain_test_view, name="domain_test"),
     path("domain-tests/<int:domain_id>/", views.start_test, name="start_test"),
     path("submit_test/<int:domain_id>/", views.submit_test, name="submit_test"),
     path("domain-result/<int:domain_id>/", views.domain_result_view, name="domain_result"),
