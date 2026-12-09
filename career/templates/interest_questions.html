@@ -62,7 +62,12 @@
 <body>
 
   <div class="container">
-    <h2 class="mb-4">Interest-Based Test</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 class="mb-0">Interest-Based Test</h2>
+      {% if has_previous_result %}
+      <a href="{% url 'interest_result' %}" class="btn btn-outline-primary btn-sm">View Previous Result</a>
+      {% endif %}
+    </div>
 
     <div class="row">
       <div class="col-md-8">
@@ -185,14 +190,8 @@ function submitTest() {
     .then(res => res.json())
     .then(data => {
       if (data.status === "success") {
-        // ✅ First-time attempt
         window.location.href = data.redirect_url || "/interest-result/";
-      } else if (data.message?.includes("already taken")) {
-        // ✅ Already attempted — take user to their result page
-        alert("You've already taken this test. Redirecting to your result page...");
-        window.location.href = "/interest-result/";
       } else {
-        // ❌ Other errors
         alert("Submission failed: " + (data.message || "Unknown error"));
       }
     })

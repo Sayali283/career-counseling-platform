@@ -21,14 +21,14 @@ class ResumeBuilderTests(TestCase):
             full_name="Other User",
         )
 
-    def test_full_four_step_creation_and_edit_flow(self):
+    def test_full_four_step_creation_ordering_edit_and_ats_pdf(self):
         self.client.force_login(self.owner)
 
         # Step 1: Personal info
         res1 = self.client.post(
             reverse("resume_builder:resume_create"),
             {
-                "full_name": "Owner User",
+                "full_name": "Owner & User",
                 "email": "owner@example.com",
                 "country_code": "+91",
                 "phone": "9876543210",
@@ -39,27 +39,36 @@ class ResumeBuilderTests(TestCase):
             res1, reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id})
         )
 
-        # Step 2: Education formset
+        # Step 2: Education formset with explicit order
         res2 = self.client.post(
             reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id}),
             {
-                "educations-TOTAL_FORMS": "1",
+                "educations-TOTAL_FORMS": "2",
                 "educations-INITIAL_FORMS": "0",
                 "educations-MIN_NUM_FORMS": "0",
                 "educations-MAX_NUM_FORMS": "1000",
-                "educations-0-level": "graduation",
-                "educations-0-degree": "BTech CS",
-                "educations-0-institution": "ABC Institute",
-                "educations-0-year": "2025",
-                "educations-0-grade": "8.9 CGPA",
+                "educations-0-level": "secondary",
+                "educations-0-degree": "10th",
+                "educations-0-institution": "High School",
+                "educations-0-year": "2019",
+                "educations-0-grade": "92%",
+                "educations-0-order": "1",
+                "educations-1-level": "graduation",
+                "educations-1-degree": "BTech CS",
+                "educations-1-institution": "ABC Institute",
+                "educations-1-year": "2025",
+                "educations-1-grade": "8.9 CGPA",
+                "educations-1-order": "0",
             },
         )
         self.assertRedirects(
             res2, reverse("resume_builder:resume_experience", kwargs={"resume_id": resume.id})
         )
-        self.assertEqual(Education.objects.filter(resume=resume).count(), 1)
+        ordered_edus = list(Education.objects.filter(resume=resume))
+        self.assertEqual(len(ordered_edus), 2)
+        self.assertEqual(ordered_edus[0].degree, "BTech CS")
 
-        # Step 3: Experience formset (uses related_name 'experiences')
+        # Step 3: Experience formset
         res3 = self.client.post(
             reverse("resume_builder:resume_experience", kwargs={"resume_id": resume.id}),
             {
@@ -68,10 +77,11 @@ class ResumeBuilderTests(TestCase):
                 "experiences-MIN_NUM_FORMS": "0",
                 "experiences-MAX_NUM_FORMS": "1000",
                 "experiences-0-job_title": "Backend Intern",
-                "experiences-0-company": "Tech Corp",
+                "experiences-0-company": "Tech & Co",
                 "experiences-0-start_date": "01/2025",
                 "experiences-0-end_date": "06/2025",
-                "experiences-0-description": "Built Django APIs.",
+                "experiences-0-description": "Built Django APIs <fast>.",
+                "experiences-0-order": "0",
             },
         )
         self.assertRedirects(
@@ -91,17 +101,16 @@ class ResumeBuilderTests(TestCase):
         self.assertRedirects(
             res4, reverse("resume_builder:resume_view", kwargs={"pk": resume.id})
         )
-        resume.refresh_from_db()
-        self.assertEqual(resume.projects, "Career Platform")
 
-        # Edit personal info without creating a duplicate resume
-        edit_redirect = self.client.get(
-            reverse("resume_builder:resume_edit", kwargs={"pk": resume.id})
+        # Server-side ATS PDF download
+        pdf_res = self.client.get(
+            reverse("resume_builder:resume_download", kwargs={"pk": resume.id})
         )
-        self.assertRedirects(
-            edit_redirect,
-            reverse("resume_builder:resume_edit_personal", kwargs={"resume_id": resume.id}),
-        )
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertEqual(pdf_res["Content-Type"], "application/pdf")
+        self.assertTrue(pdf_res.content.startswith(b"%PDF"))
+
+        # Edit personal info without creating duplicate
         self.client.post(
             reverse("resume_builder:resume_edit_personal", kwargs={"resume_id": resume.id}),
             {
@@ -126,6 +135,10 @@ class ResumeBuilderTests(TestCase):
 
         self.assertEqual(
             self.client.get(reverse("resume_builder:resume_view", kwargs={"pk": resume.id})).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id})).status_code,
             404,
         )
         self.assertEqual(

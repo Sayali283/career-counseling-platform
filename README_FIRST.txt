@@ -39,5 +39,6 @@
 ## API Integrations
 * `GOOGLE_API_KEY` + `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) for the career chatbot.
 * `GOOGLE_OAUTH_CLIENT_ID` + `GOOGLE_OAUTH_CLIENT_SECRET` for Google login (callback: `/accounts/google/login/callback/`).
-* `SERPAPI_API_KEY` for job listings (`/api/jobs/`).
-* `EMAIL_HOST_USER` + `EMAIL_HOST_PASSWORD` for password reset emails (defaults to console backend when unset).
+* `SERPAPI_API_KEY` + `JOBS_CACHE_TTL` (default `1800`s) for cached job listings (`/api/jobs/`).
+* `EMAIL_HOST_USER` + `EMAIL_HOST_PASSWORD` for password reset & email verification (defaults to console backend when unset).
+* Optional scaling/monitoring: `REDIS_URL` (distributed cache & rate limiting), `USE_S3_MEDIA=True` (with `django-storages` + `boto3`), and `SENTRY_DSN` (with `sentry-sdk`).

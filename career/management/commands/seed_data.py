@@ -11,11 +11,12 @@ from career.models import (
     DomainQuestion,
     InterestOption,
     InterestQuestion,
+    RoadmapMilestone,
 )
 
 
 class Command(BaseCommand):
-    help = "Idempotently seed sanitized curriculum data (domains, questions, options, courses)."
+    help = "Idempotently seed sanitized curriculum data (domains, questions, options, courses, roadmap milestones)."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -96,12 +97,28 @@ class Command(BaseCommand):
                 },
             )
 
+        for item in payload.get("roadmap_milestones", []):
+            domain = domain_map.get(item.get("domain_id"))
+            if not domain:
+                continue
+            RoadmapMilestone.objects.update_or_create(
+                domain=domain,
+                level=item["level"],
+                order=item["order"],
+                defaults={
+                    "title": item["title"],
+                    "summary": item["summary"],
+                    "details_html": item["details_html"],
+                },
+            )
+
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seed complete: {Domain.objects.count()} domains, "
                 f"{DomainQuestion.objects.count()} domain questions, "
                 f"{InterestQuestion.objects.count()} interest questions, "
                 f"{InterestOption.objects.count()} interest options, "
-                f"{Course.objects.count()} courses."
+                f"{Course.objects.count()} courses, "
+                f"{RoadmapMilestone.objects.count()} roadmap milestones."
             )
         )

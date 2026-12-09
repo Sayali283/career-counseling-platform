@@ -5,9 +5,17 @@
 <div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-8">
-            <div class="progress mb-4" style="height: 8px;">
+            <div class="progress mb-3" style="height: 8px;">
                 <div class="progress-bar" role="progressbar" style="width: 25%;" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
+            {% if resume %}
+            <ul class="nav nav-pills mb-3 gap-2">
+                <li class="nav-item"><a class="nav-link active" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a></li>
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a></li>
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a></li>
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a></li>
+            </ul>
+            {% endif %}
 
             <div class="card">
                 <div class="card-header bg-primary text-white">

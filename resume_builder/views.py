@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from .forms import (
@@ -10,6 +11,7 @@ from .forms import (
     WorkExperienceFormSet,
 )
 from .models import Resume, TEMPLATE_CONFIG
+from .pdf import render_resume_pdf
 
 
 @login_required
@@ -165,3 +167,14 @@ def delete_resume(request, pk):
     resume = get_object_or_404(Resume, pk=pk, user=request.user)
     resume.delete()
     return redirect("resume_builder:resume_list")
+
+
+@login_required
+def download_resume_pdf(request, pk):
+    """Generate and download a selectable-text ATS-friendly PDF for the resume."""
+    resume = get_object_or_404(Resume, pk=pk, user=request.user)
+    pdf_bytes = render_resume_pdf(resume)
+    filename = f"{slugify(resume.full_name) or 'resume'}-Resume.pdf"
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response

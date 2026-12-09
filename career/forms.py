@@ -4,6 +4,7 @@ import re
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
+from PIL import Image, UnidentifiedImageError
 
 from .models import CustomUser
 from .validators import validate_password
@@ -184,6 +185,13 @@ class ProfileForm(forms.ModelForm):
         # Only validate newly uploaded files (FieldFile on instance does not have content_type)
         if pic and hasattr(pic, "content_type"):
             _validate_uploaded_file(pic, ALLOWED_IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, "profile picture")
+            try:
+                pos = pic.tell()
+                img = Image.open(pic)
+                img.verify()
+                pic.seek(pos)
+            except (UnidentifiedImageError, Exception) as exc:
+                raise ValidationError("Uploaded profile picture is not a valid image file.") from exc
         return pic
 
     def clean_resume(self):

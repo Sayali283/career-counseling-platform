@@ -40,9 +40,12 @@
                 </ul>
             </div>
 
-            <!-- Download PDF Button -->
-            <button onclick="downloadPDF()" class="btn btn-success ms-2">
+            <!-- Download ATS PDF + Print -->
+            <a href="{% url 'resume_builder:resume_download' resume.id %}" class="btn btn-success ms-2">
                 <i class="fas fa-download"></i> Download PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-secondary ms-1">
+                <i class="fas fa-print"></i> Print
             </button>
         </div>
     </div>
@@ -162,10 +165,7 @@
 }
 </style>
 
-<!-- Include html2pdf.js -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
-<!-- JS: Template switching, PDF download, and keyboard shortcuts -->
+<!-- JS: Template switching and keyboard shortcuts -->
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const templateCssLink = document.getElementById('resume-template-css');
@@ -222,24 +222,6 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
-
-// Download PDF function (preserves all styling)
-function downloadPDF() {
-    const element = document.querySelector('.resume-container');
-    element.classList.add('pdf-hidden'); // hide controls during PDF generation
-
-    const opt = {
-        margin: 0.5,
-        filename: '{{ resume.full_name|slugify }}-Resume.pdf',
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-    };
-
-    html2pdf().set(opt).from(element).save().then(() => {
-        element.classList.remove('pdf-hidden'); // restore controls after download
-    });
-}
 
 // Keyboard shortcuts Alt+1..Alt+N
 document.addEventListener('keydown', function(e) {

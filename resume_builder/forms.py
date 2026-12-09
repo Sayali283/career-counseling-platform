@@ -36,26 +36,28 @@ class ResumeSkillsForm(forms.ModelForm):
 class EducationForm(forms.ModelForm):
     class Meta:
         model = Education
-        fields = ['level', 'degree', 'institution', 'year', 'grade']
+        fields = ['level', 'degree', 'institution', 'year', 'grade', 'order']
         widgets = {
             'level': forms.Select(attrs={'class': 'form-control'}),
             'degree': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., B.Tech Computer Science'}),
             'institution': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Institution name'}),
             'year': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Year of completion'}),
             'grade': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Percentage/CGPA'}),
+            'order': forms.HiddenInput(),
         }
 
 
 class WorkExperienceForm(forms.ModelForm):
     class Meta:
         model = WorkExperience
-        fields = ['job_title', 'company', 'start_date', 'end_date', 'description']
+        fields = ['job_title', 'company', 'start_date', 'end_date', 'description', 'order']
         widgets = {
             'job_title': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Software Developer'}),
             'company': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Company name'}),
             'start_date': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'MM/YYYY'}),
             'end_date': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'MM/YYYY or Present'}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Describe your responsibilities and achievements'}),
+            'order': forms.HiddenInput(),
         }
 
 

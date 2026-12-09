@@ -101,6 +101,10 @@
 
       <form method="POST" action="{% url 'signup' %}" novalidate>
         {% csrf_token %}
+        <div style="position: absolute; left: -9999px;" aria-hidden="true">
+          <label for="id_website">Website</label>
+          <input type="text" id="id_website" name="website" tabindex="-1" autocomplete="off">
+        </div>
 
         <!-- Username -->
         <div class="mb-3">

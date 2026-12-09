@@ -5,10 +5,15 @@
 <div class="container mt-4">
     <div class="row justify-content-center">
         <div class="col-md-10">
-            <!-- Progress Bar -->
-            <div class="progress mb-4" style="height: 8px;">
+            <div class="progress mb-3" style="height: 8px;">
                 <div class="progress-bar" role="progressbar" style="width: 50%;" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
             </div>
+            <ul class="nav nav-pills mb-3 gap-2">
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a></li>
+                <li class="nav-item"><a class="nav-link active" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a></li>
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a></li>
+                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a></li>
+            </ul>
             
             <div class="card">
                 <div class="card-header bg-info text-white">
@@ -27,15 +32,20 @@
                             {% for form in formset %}
                             <div class="education-entry border p-3 mb-3 rounded" data-index="{{ forloop.counter0 }}">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h6 class="mb-0">Education #{{ forloop.counter }}</h6>
-                                    {% if not forloop.first %}
-                                    <button type="button" class="btn btn-sm btn-outline-danger remove-education" data-index="{{ forloop.counter0 }}">
-                                        Remove
-                                    </button>
-                                    {% endif %}
+                                    <h6 class="mb-0">Education #<span class="entry-number">{{ forloop.counter }}</span></h6>
+                                    <div class="d-flex gap-1">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up">↑</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down">↓</button>
+                                        {% if not forloop.first %}
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-education" data-index="{{ forloop.counter0 }}">
+                                            Remove
+                                        </button>
+                                        {% endif %}
+                                    </div>
                                 </div>
                                 
                                 {{ form.id }}
+                                {{ form.order }}
                                 <div class="row">
                                     <div class="col-md-4">
                                         <div class="mb-3">
@@ -103,12 +113,17 @@
     <div class="education-entry border p-3 mb-3 rounded" data-index="__prefix__">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h6 class="mb-0">Education #<span class="entry-number">1</span></h6>
-            <button type="button" class="btn btn-sm btn-outline-danger remove-education" data-index="__prefix__">
-                Remove
-            </button>
+            <div class="d-flex gap-1">
+                <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up">↑</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down">↓</button>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-education" data-index="__prefix__">
+                    Remove
+                </button>
+            </div>
         </div>
         
         <input type="hidden" name="educations-__prefix__-id" id="id_educations-__prefix__-id">
+        <input type="hidden" name="educations-__prefix__-order" id="id_educations-__prefix__-order" value="0">
         
         <div class="row">
             <div class="col-md-4">
@@ -192,16 +207,36 @@ document.addEventListener('DOMContentLoaded', function() {
     
     let formIndex = parseInt(totalForms.value);
     
-    // Function to update all entry numbers
+    // Function to update all entry numbers and order fields
     function updateEntryNumbers() {
-        const visibleEntries = document.querySelectorAll('.education-entry:not([style*="display: none"])');
+        const visibleEntries = Array.from(formsContainer.querySelectorAll('.education-entry'))
+            .filter(entry => entry.style.display !== 'none');
         visibleEntries.forEach((entry, index) => {
             const entryNumber = entry.querySelector('.entry-number');
-            if (entryNumber) {
-                entryNumber.textContent = index + 1;
+            if (entryNumber) entryNumber.textContent = index + 1;
+            const orderInput = entry.querySelector('input[name$="-order"]');
+            if (orderInput) orderInput.value = index;
+        });
+    }
+
+    function wireMoveButtons(entry) {
+        entry.querySelector('.move-up')?.addEventListener('click', () => {
+            const prev = entry.previousElementSibling;
+            if (prev && prev.classList.contains('education-entry')) {
+                formsContainer.insertBefore(entry, prev);
+                updateEntryNumbers();
+            }
+        });
+        entry.querySelector('.move-down')?.addEventListener('click', () => {
+            const next = entry.nextElementSibling;
+            if (next && next.classList.contains('education-entry')) {
+                formsContainer.insertBefore(next, entry);
+                updateEntryNumbers();
             }
         });
     }
+
+    formsContainer.querySelectorAll('.education-entry').forEach(wireMoveButtons);
     
     // Add new education form
     addButton.addEventListener('click', function() {
@@ -217,6 +252,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Add to container
         formsContainer.appendChild(newForm);
+        wireMoveButtons(newForm);
         
         // Update all entry numbers
         updateEntryNumbers();

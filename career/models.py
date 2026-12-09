@@ -78,9 +78,16 @@ class InterestOption(models.Model):
 
 
 class InterestResult(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="interest_results",
+    )
     recommended_domains = models.JSONField()
     timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
 
     def __str__(self):
         return f"Interest result for {self.user.username} - {self.timestamp}"
@@ -93,13 +100,57 @@ class Roadmap(models.Model):
         ("expert", "Expert"),
     ]
 
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="roadmaps",
+    )
     domain = models.ForeignKey("Domain", on_delete=models.CASCADE)
     level = models.CharField(max_length=20, choices=LEVEL_CHOICES)
     generated_at = models.DateTimeField(default=timezone.now)
 
+    class Meta:
+        unique_together = ("user", "domain")
+        ordering = ["-generated_at"]
+
     def __str__(self):
         return f"{self.user.username} - {self.domain.DomainName} ({self.level})"
+
+
+class RoadmapMilestone(models.Model):
+    domain = models.ForeignKey("Domain", on_delete=models.CASCADE, related_name="milestones")
+    level = models.CharField(max_length=20, choices=Roadmap.LEVEL_CHOICES)
+    order = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    summary = models.TextField()
+    details_html = models.TextField()
+
+    class Meta:
+        unique_together = ("domain", "level", "order")
+        ordering = ["domain", "level", "order"]
+
+    def __str__(self):
+        return f"{self.domain.DomainName} [{self.level}] #{self.order}: {self.title}"
+
+
+class RoadmapStepProgress(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="roadmap_step_progress",
+    )
+    milestone = models.ForeignKey(
+        RoadmapMilestone,
+        on_delete=models.CASCADE,
+        related_name="user_completions",
+    )
+    completed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "milestone")
+
+    def __str__(self):
+        return f"{self.user.username} completed {self.milestone}"
 
 
 class Course(models.Model):
@@ -163,7 +214,7 @@ class DomainTestResult(models.Model):
     submitted_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("user", "domain")
+        ordering = ["-submitted_at"]
 
     def __str__(self):
         return f"{self.user.username} - {self.domain.DomainName} - {self.score}"

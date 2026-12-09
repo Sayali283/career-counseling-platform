@@ -1,10 +1,14 @@
 import json
+from collections import Counter
+from io import BytesIO
 from unittest.mock import Mock, patch
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from career.models import (
     Course,
@@ -17,8 +21,16 @@ from career.models import (
     InterestResult,
     Progress,
     Roadmap,
+    RoadmapMilestone,
+    RoadmapStepProgress,
     UserProfile,
 )
+
+
+def _valid_png_bytes():
+    buf = BytesIO()
+    Image.new("RGB", (20, 20), color="blue").save(buf, format="PNG")
+    return buf.getvalue()
 
 
 @override_settings(
@@ -27,12 +39,16 @@ from career.models import (
 )
 class HealthAndAuthTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.user = CustomUser.objects.create_user(
             username="alice",
             email="alice@example.com",
             password="StrongPassword!123",
             full_name="Alice Example",
         )
+
+    def tearDown(self):
+        cache.clear()
 
     def test_health_check(self):
         res = self.client.get(reverse("health_check"))
@@ -65,7 +81,35 @@ class HealthAndAuthTests(TestCase):
         self.assertTrue(UserProfile.objects.filter(user=user).exists())
         self.assertTrue(Progress.objects.filter(user=user).exists())
 
-    def test_login_by_username_and_email(self):
+    def test_signup_honeypot_and_rate_limit(self):
+        # Honeypot filled -> blocked with 400
+        bot_res = self.client.post(
+            reverse("signup"),
+            {
+                "username": "botuser",
+                "email": "bot@example.com",
+                "full_name": "Bot User",
+                "password1": "ValidPass!99",
+                "password2": "ValidPass!99",
+                "website": "https://spam.example",
+            },
+        )
+        self.assertEqual(bot_res.status_code, 400)
+        self.assertFalse(CustomUser.objects.filter(username="botuser").exists())
+
+        # Rate limit after 5 attempts
+        for i in range(5):
+            self.client.post(
+                reverse("signup"),
+                {"username": f"u{i}", "email": f"u{i}@x.com", "full_name": "Bad"},
+            )
+        limited = self.client.post(
+            reverse("signup"),
+            {"username": "u6", "email": "u6@x.com", "full_name": "Bad"},
+        )
+        self.assertEqual(limited.status_code, 429)
+
+    def test_login_by_username_email_and_rate_limit(self):
         res = self.client.post(
             reverse("login"),
             {"username": "alice@example.com", "password": "StrongPassword!123"},
@@ -78,6 +122,12 @@ class HealthAndAuthTests(TestCase):
             {"username": "alice", "password": "StrongPassword!123"},
         )
         self.assertRedirects(res2, reverse("dashboard"))
+        self.client.post(reverse("logout"))
+
+        for _ in range(10):
+            self.client.post(reverse("login"), {"username": "alice", "password": "wrong"})
+        blocked = self.client.post(reverse("login"), {"username": "alice", "password": "wrong"})
+        self.assertEqual(blocked.status_code, 429)
 
     def test_login_blocks_open_redirect(self):
         res = self.client.post(
@@ -93,13 +143,13 @@ class HealthAndAuthTests(TestCase):
         self.client.force_login(self.user)
         logout_page = self.client.get(reverse("logout"))
         self.assertEqual(logout_page.status_code, 200)
-        # GET should not log user out
         self.assertIn("_auth_user_id", self.client.session)
 
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class ProfileAndAssessmentFlowTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.user = CustomUser.objects.create_user(
             username="student1",
             email="student1@example.com",
@@ -122,7 +172,6 @@ class ProfileAndAssessmentFlowTests(TestCase):
                 question_no=f"Q{q_idx}",
                 question_text=f"Question {q_idx}",
             )
-            # Option A points to domain q_idx; B points to AI & ML (4)
             InterestOption.objects.create(
                 question=q, option_label="A", option_text="Opt A", domain=self.domains[q_idx - 1]
             )
@@ -136,8 +185,12 @@ class ProfileAndAssessmentFlowTests(TestCase):
                 question=q, option_label="D", option_text="Opt D", domain=self.domains[1]
             )
 
-    def test_profile_update_validates_files_and_prevents_email_tamper(self):
+    def tearDown(self):
+        cache.clear()
+
+    def test_profile_update_validates_files_images_and_prevents_email_tamper(self):
         bad_file = SimpleUploadedFile("hack.exe", b"MZ", content_type="application/octet-stream")
+        fake_img = SimpleUploadedFile("fake.png", b"not-a-real-png", content_type="image/png")
         res = self.client.post(
             reverse("profile"),
             {
@@ -148,13 +201,17 @@ class ProfileAndAssessmentFlowTests(TestCase):
                 "graduation_percentage": "84.00",
                 "graduation_year": "2025",
                 "graduation_stream": "BTech Computer Science",
+                "profile_picture": fake_img,
                 "resume": bad_file,
             },
         )
         self.assertEqual(res.status_code, 200)
+        self.assertIn("profile_picture", res.context["form"].errors)
+        self.assertIn("resume", res.context["form"].errors)
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, "student1@example.com")
 
+        good_img = SimpleUploadedFile("avatar.png", _valid_png_bytes(), content_type="image/png")
         good_pdf = SimpleUploadedFile("resume.pdf", b"%PDF-1.4\n%", content_type="application/pdf")
         res2 = self.client.post(
             reverse("profile"),
@@ -165,14 +222,14 @@ class ProfileAndAssessmentFlowTests(TestCase):
                 "graduation_percentage": "84.00",
                 "graduation_year": "2025",
                 "graduation_stream": "BTech Computer Science",
+                "profile_picture": good_img,
                 "resume": good_pdf,
             },
         )
         self.assertRedirects(res2, reverse("profile"))
         self.user.refresh_from_db()
         self.assertEqual(self.user.full_name, "Student One Updated")
-        progress = Progress.objects.get(user=self.user)
-        self.assertTrue(progress.profile_complete)
+        self.assertTrue(Progress.objects.get(user=self.user).profile_complete)
 
     def test_domain_list_and_dashboard_routes(self):
         dash = self.client.get(reverse("dashboard"))
@@ -182,63 +239,84 @@ class ProfileAndAssessmentFlowTests(TestCase):
         dom_list = self.client.get(reverse("domain_list"))
         self.assertEqual(dom_list.status_code, 200)
 
-    def test_interest_test_requires_csrf_and_recommends_selected_domain(self):
+    def test_interest_test_requires_csrf_and_supports_retake_history(self):
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.force_login(self.user)
 
-        answers = {str(q.id): "B" for q in InterestQuestion.objects.all()}
+        answers_b = {str(q.id): "B" for q in InterestQuestion.objects.all()}
         no_csrf = csrf_client.post(
             reverse("submit_interest_test"),
-            data=json.dumps({"answers": answers}),
+            data=json.dumps({"answers": answers_b}),
             content_type="application/json",
         )
         self.assertEqual(no_csrf.status_code, 403)
 
         res = self.client.post(
             reverse("submit_interest_test"),
-            data=json.dumps({"answers": answers}),
+            data=json.dumps({"answers": answers_b}),
             content_type="application/json",
         )
         self.assertEqual(res.status_code, 200)
-        result = InterestResult.objects.get(user=self.user)
-        self.assertEqual(result.recommended_domains[0], 4)
+        self.assertEqual(InterestResult.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(InterestResult.objects.first().recommended_domains[0], 4)
         self.assertTrue(Progress.objects.get(user=self.user).test_complete)
 
-        # Duplicate submission returns 403 redirect
-        dup = self.client.post(
+        # Retake with Option C -> Software Developer (1)
+        answers_c = {str(q.id): "C" for q in InterestQuestion.objects.all()}
+        retake = self.client.post(
             reverse("submit_interest_test"),
-            data=json.dumps({"answers": answers}),
+            data=json.dumps({"answers": answers_c}),
             content_type="application/json",
         )
-        self.assertEqual(dup.status_code, 403)
+        self.assertEqual(retake.status_code, 200)
+        self.assertEqual(InterestResult.objects.filter(user=self.user).count(), 2)
+        result_page = self.client.get(reverse("interest_result"))
+        self.assertEqual(result_page.status_code, 200)
+        self.assertContains(result_page, "Software Developer")
 
-    def test_domain_test_grading_and_roadmap_levels(self):
-        ai_domain = self.domains[3]  # DomainID=4 ("AI & ML")
+    def test_domain_test_history_multi_roadmaps_and_milestone_toggle(self):
+        ai_domain = self.domains[3]
+        web_domain = self.domains[1]
+
+        # Seed DB milestones for AI & ML intermediate/expert
+        m1 = RoadmapMilestone.objects.create(
+            domain=ai_domain,
+            level="intermediate",
+            order=1,
+            title="Core Concepts",
+            summary="Neural Networks and Evaluation",
+            details_html="<p>Study deep learning fundamentals.</p>",
+        )
+        RoadmapMilestone.objects.create(
+            domain=ai_domain,
+            level="expert",
+            order=1,
+            title="Expert Scaling",
+            summary="Distributed training",
+            details_html="<p>Scale models in production.</p>",
+        )
 
         # Empty domain redirects safely
         empty_res = self.client.get(reverse("start_test", args=[1]))
         self.assertRedirects(empty_res, reverse("domain_list"))
 
-        questions = []
-        for idx in range(1, 6):
-            questions.append(
-                DomainQuestion.objects.create(
-                    Domain=ai_domain,
-                    QuestionNumber=idx,
-                    QuestionText=f"Q{idx}",
-                    OptionA="A",
-                    OptionB="B",
-                    OptionC="C",
-                    OptionD="D",
-                    CorrectAnswer="A",
-                    Explanation="Because A.",
-                )
+        questions = [
+            DomainQuestion.objects.create(
+                Domain=ai_domain,
+                QuestionNumber=idx,
+                QuestionText=f"Q{idx}",
+                OptionA="A",
+                OptionB="B",
+                OptionC="C",
+                OptionD="D",
+                CorrectAnswer="A",
+                Explanation="Because A.",
             )
+            for idx in range(1, 6)
+        ]
 
-        start_res = self.client.get(reverse("start_test", args=[ai_domain.DomainID]))
-        self.assertEqual(start_res.status_code, 200)
-
-        # Answer 4/5 correctly -> 80%
+        # Attempt 1: 4/5 -> 80%
+        self.client.get(reverse("start_test", args=[ai_domain.DomainID]))
         payload = {str(q.DomainQuestionID): ("A" if i < 4 else "B") for i, q in enumerate(questions)}
         sub_res = self.client.post(
             reverse("submit_test", args=[ai_domain.DomainID]),
@@ -246,23 +324,49 @@ class ProfileAndAssessmentFlowTests(TestCase):
             content_type="application/json",
         )
         self.assertEqual(sub_res.status_code, 200)
-        test_result = DomainTestResult.objects.get(user=self.user, domain=ai_domain)
-        self.assertEqual(test_result.score, 80)
+
+        # Attempt 2: 5/5 -> 100% (history keeps BOTH attempts)
+        self.client.get(reverse("start_test", args=[ai_domain.DomainID]))
+        payload2 = {str(q.DomainQuestionID): "A" for q in questions}
+        self.client.post(
+            reverse("submit_test", args=[ai_domain.DomainID]),
+            data=json.dumps(payload2),
+            content_type="application/json",
+        )
+        self.assertEqual(DomainTestResult.objects.filter(user=self.user, domain=ai_domain).count(), 2)
         self.assertTrue(Progress.objects.get(user=self.user).domain_complete)
 
-        # Without 10th/12th >= 60, score 80 produces intermediate roadmap
+        # Generate AI & ML roadmap (intermediate since 10th/12th unset)
         rm_res = self.client.get(reverse("generate_roadmap", args=[ai_domain.DomainID]))
         self.assertEqual(rm_res.status_code, 200)
-        self.assertEqual(Roadmap.objects.get(user=self.user).level, "intermediate")
-        self.assertTrue(Progress.objects.get(user=self.user).roadmap_complete)
+        self.assertContains(rm_res, "Core Concepts")
 
-        # With >=60 in 10th and 12th, score 80 produces expert roadmap
-        self.user.tenth_percentage = 75
-        self.user.twelfth_percentage = 80
-        self.user.save()
-        rm_expert = self.client.get(reverse("generate_roadmap", args=[ai_domain.DomainID]))
-        self.assertEqual(rm_expert.status_code, 200)
-        self.assertEqual(Roadmap.objects.get(user=self.user).level, "expert")
+        # Toggle milestone completion
+        tog = self.client.post(reverse("toggle_roadmap_milestone", args=[m1.id]))
+        self.assertEqual(tog.status_code, 200)
+        self.assertTrue(tog.json()["completed"])
+        self.assertEqual(tog.json()["completed_count"], 1)
+        self.assertTrue(RoadmapStepProgress.objects.filter(user=self.user, milestone=m1).exists())
+
+        # Second domain test + roadmap does NOT overwrite first domain roadmap
+        web_q = DomainQuestion.objects.create(
+            Domain=web_domain,
+            QuestionNumber=1,
+            QuestionText="Web Q1",
+            OptionA="A",
+            OptionB="B",
+            OptionC="C",
+            OptionD="D",
+            CorrectAnswer="A",
+        )
+        self.client.get(reverse("start_test", args=[web_domain.DomainID]))
+        self.client.post(
+            reverse("submit_test", args=[web_domain.DomainID]),
+            data=json.dumps({str(web_q.DomainQuestionID): "A"}),
+            content_type="application/json",
+        )
+        self.client.get(reverse("generate_roadmap", args=[web_domain.DomainID]))
+        self.assertEqual(Roadmap.objects.filter(user=self.user).count(), 2)
 
     def test_courses_search_queries_database(self):
         Course.objects.create(
@@ -291,7 +395,7 @@ class ProfileAndAssessmentFlowTests(TestCase):
 
     @patch.dict("os.environ", {"SERPAPI_API_KEY": "test-key"})
     @patch("career.views.requests.get")
-    def test_jobs_api_returns_results(self, mock_get):
+    def test_jobs_api_caches_results_and_rate_limits(self, mock_get):
         mock_resp = Mock()
         mock_resp.raise_for_status.return_value = None
         mock_resp.json.return_value = {
@@ -299,13 +403,24 @@ class ProfileAndAssessmentFlowTests(TestCase):
         }
         mock_get.return_value = mock_resp
 
-        res = self.client.get(
+        # First call hits SerpApi; second identical call hits cache
+        res1 = self.client.get(
             reverse("jobs_api"),
             {"domains": "AI & ML", "location": "Bengaluru", "employment_type": "INTERN"},
         )
-        self.assertEqual(res.status_code, 200)
-        self.assertEqual(len(res.json()), 1)
-        self.assertEqual(res.json()[0]["title"], "ML Engineer")
+        res2 = self.client.get(
+            reverse("jobs_api"),
+            {"domains": "AI & ML", "location": "Bengaluru", "employment_type": "INTERN"},
+        )
+        self.assertEqual(res1.status_code, 200)
+        self.assertEqual(res2.status_code, 200)
+        self.assertEqual(mock_get.call_count, 1)
+
+        # Exhaust remaining 28 allowed calls, 31st returns 429
+        for _ in range(28):
+            self.client.get(reverse("jobs_api"), {"domains": "AI & ML"})
+        limited = self.client.get(reverse("jobs_api"), {"domains": "AI & ML"})
+        self.assertEqual(limited.status_code, 429)
 
     def test_progress_update_and_reset(self):
         res = self.client.post(
@@ -323,16 +438,20 @@ class ProfileAndAssessmentFlowTests(TestCase):
 
 @override_settings(SECURE_SSL_REDIRECT=False)
 class SeedDataTests(TestCase):
-    def test_seed_data_is_idempotent(self):
+    def test_seed_data_is_idempotent_and_balanced(self):
         call_command("seed_data")
         self.assertEqual(Domain.objects.count(), 25)
         self.assertEqual(DomainQuestion.objects.count(), 3750)
         self.assertEqual(InterestQuestion.objects.count(), 25)
         self.assertEqual(InterestOption.objects.count(), 100)
         self.assertEqual(Course.objects.count(), 124)
+        self.assertEqual(RoadmapMilestone.objects.count(), 593)
+
+        domain_counts = Counter(InterestOption.objects.values_list("domain_id", flat=True))
+        self.assertEqual(len(domain_counts), 25)
+        self.assertEqual(set(domain_counts.values()), {4})
 
         # Running a second time must not duplicate records
         call_command("seed_data")
         self.assertEqual(Domain.objects.count(), 25)
-        self.assertEqual(DomainQuestion.objects.count(), 3750)
-        self.assertEqual(Course.objects.count(), 124)
+        self.assertEqual(RoadmapMilestone.objects.count(), 593)

@@ -12,15 +12,19 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Case, Prefetch, Q, When
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
+
+from career_counseling.ratelimit import get_client_ip, is_rate_limited
 
 from .forms import CustomUserCreationForm, LoginForm, ProfileForm
 from .models import (
@@ -33,6 +37,8 @@ from .models import (
     InterestResult,
     Progress,
     Roadmap,
+    RoadmapMilestone,
+    RoadmapStepProgress,
     UserProfile,
 )
 
@@ -103,6 +109,24 @@ def signup_view(request):
         return redirect("dashboard")
 
     if request.method == "POST":
+        if (request.POST.get("website") or "").strip():
+            logger.warning("Blocked bot signup via honeypot from IP %s", get_client_ip(request))
+            return render(
+                request,
+                "signup.html",
+                {"form": CustomUserCreationForm()},
+                status=400,
+            )
+
+        if is_rate_limited("signup", get_client_ip(request), limit=5, window_seconds=600):
+            messages.warning(request, "Too many signup attempts. Please wait a few minutes.")
+            return render(
+                request,
+                "signup.html",
+                {"form": CustomUserCreationForm()},
+                status=429,
+            )
+
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
@@ -121,6 +145,14 @@ def login_view(request):
 
     if request.method == "POST":
         identifier = (request.POST.get("username") or "").strip()
+        rate_key = f"{get_client_ip(request)}:{identifier.lower()}"
+        if is_rate_limited("login", rate_key, limit=10, window_seconds=300):
+            messages.warning(
+                request,
+                "Too many login attempts. Please wait 5 minutes before trying again.",
+            )
+            return render(request, "login.html", {"form": LoginForm()}, status=429)
+
         password = request.POST.get("password") or ""
 
         user = authenticate(request, username=identifier, password=password)
@@ -319,10 +351,10 @@ def submit_test(request, domain_id):
 
     score = round((correct_count / len(questions)) * 100)
 
-    DomainTestResult.objects.update_or_create(
+    DomainTestResult.objects.create(
         user=request.user,
         domain=domain,
-        defaults={"score": score},
+        score=score,
     )
     _mark_progress(request.user, domain_complete=True)
 
@@ -346,7 +378,11 @@ def domain_result_view(request, domain_id):
         graded = request.session.get("graded_result", [])
         score = request.session.get("domain_test_score", 0)
     else:
-        latest = DomainTestResult.objects.filter(user=request.user, domain=domain).first()
+        latest = (
+            DomainTestResult.objects.filter(user=request.user, domain=domain)
+            .order_by("-submitted_at")
+            .first()
+        )
         if not latest:
             messages.info(request, f"Take the {domain.DomainName} test to view your results.")
             return redirect("start_test", domain_id=domain_id)
@@ -394,7 +430,13 @@ def interest_questions_view(request):
     if not questions:
         messages.warning(request, "Interest assessment questions are not loaded yet.")
         return redirect("assessment")
-    return render(request, "interest_questions.html", {"questions": questions})
+
+    has_previous_result = InterestResult.objects.filter(user=request.user).exists()
+    return render(
+        request,
+        "interest_questions.html",
+        {"questions": questions, "has_previous_result": has_previous_result},
+    )
 
 
 @login_required
@@ -481,16 +523,6 @@ def _recommend_domains_from_answers(answers: dict) -> list[int]:
 @login_required
 @require_POST
 def submit_interest_test(request):
-    if InterestResult.objects.filter(user=request.user).exists():
-        return JsonResponse(
-            {
-                "status": "error",
-                "message": "You have already taken the Interest Test.",
-                "redirect_url": "/interest-result/",
-            },
-            status=403,
-        )
-
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
@@ -522,85 +554,154 @@ def submit_interest_test(request):
 
 @login_required
 def interest_result_view(request):
-    try:
-        result = InterestResult.objects.get(user=request.user)
-        top_domain_ids = [int(x) for x in result.recommended_domains]
-    except InterestResult.DoesNotExist:
+    result = InterestResult.objects.filter(user=request.user).order_by("-timestamp").first()
+    if not result:
         return redirect("interest_questions")
 
-    domains_by_id = {
-        d.DomainID: d for d in Domain.objects.filter(DomainID__in=top_domain_ids)
-    }
+    top_domain_ids = [int(x) for x in result.recommended_domains]
+    domains_by_id = {d.DomainID: d for d in Domain.objects.filter(DomainID__in=top_domain_ids)}
     domains = [domains_by_id[did] for did in top_domain_ids if did in domains_by_id]
     _attach_domain_icons(domains)
 
-    return render(request, "interest_result.html", {"domains": domains})
+    attempt_count = InterestResult.objects.filter(user=request.user).count()
+    return render(
+        request,
+        "interest_result.html",
+        {
+            "domains": domains,
+            "latest_result": result,
+            "attempt_count": attempt_count,
+        },
+    )
 
 
 # -------------------------
-# Roadmaps
+# Roadmaps (DB-Driven + Milestone Progress)
 # -------------------------
+def _compute_roadmap_level(user, score: int) -> str:
+    if score < 40:
+        return "beginner"
+    if score <= 60:
+        return "intermediate"
+    if (
+        user.tenth_percentage is not None
+        and user.twelfth_percentage is not None
+        and user.tenth_percentage >= 60
+        and user.twelfth_percentage >= 60
+    ):
+        return "expert"
+    return "intermediate"
+
+
 @login_required
 def roadmap_view(request, domain_id=None):
     user = request.user
 
     if domain_id is not None:
-        try:
-            test_result = DomainTestResult.objects.select_related("domain").get(
-                user=user, domain__DomainID=domain_id
-            )
-        except DomainTestResult.DoesNotExist:
+        test_result = (
+            DomainTestResult.objects.filter(user=user, domain__DomainID=domain_id)
+            .select_related("domain")
+            .order_by("-submitted_at")
+            .first()
+        )
+        if not test_result:
             messages.error(request, "No test result found for the selected domain.")
             return redirect("domain_result_history")
 
         domain = test_result.domain
-        score = test_result.score
-
-        if score < 40:
-            level = "beginner"
-        elif score <= 60:
-            level = "intermediate"
-        elif (
-            user.tenth_percentage is not None
-            and user.twelfth_percentage is not None
-            and user.tenth_percentage >= 60
-            and user.twelfth_percentage >= 60
-        ):
-            level = "expert"
-        else:
-            level = "intermediate"
+        level = _compute_roadmap_level(user, test_result.score)
 
         Roadmap.objects.update_or_create(
             user=user,
-            defaults={"domain": domain, "level": level},
+            domain=domain,
+            defaults={"level": level, "generated_at": timezone.now()},
         )
     else:
-        try:
-            roadmap = Roadmap.objects.select_related("domain").get(user=user)
-        except Roadmap.DoesNotExist:
+        selected_domain_param = request.GET.get("domain")
+        qs = Roadmap.objects.filter(user=user).select_related("domain")
+        roadmap = None
+        if selected_domain_param:
+            try:
+                roadmap = qs.filter(domain__DomainID=int(selected_domain_param)).first()
+            except ValueError:
+                roadmap = None
+        if roadmap is None:
+            roadmap = qs.order_by("-generated_at").first()
+        if not roadmap:
             messages.info(request, "Take a domain test first to generate your roadmap.")
             return redirect("domain_result_history")
         domain = roadmap.domain
         level = "beginner" if roadmap.level == "begining" else roadmap.level
 
     _mark_progress(user, roadmap_complete=True)
+
+    user_roadmaps = list(
+        Roadmap.objects.filter(user=user).select_related("domain").order_by("-generated_at")
+    )
+    milestones = list(
+        RoadmapMilestone.objects.filter(domain=domain, level=level).order_by("order")
+    )
+    completed_ids = set(
+        RoadmapStepProgress.objects.filter(user=user, milestone__in=milestones).values_list(
+            "milestone_id", flat=True
+        )
+    )
+    for ms in milestones:
+        ms.is_completed = ms.id in completed_ids
+
     domain_folder = re.sub(r"[\s/]+", "_", domain.DomainName)
-    template_path = f"Domains/{domain_folder}/roadmap_single.html"
-    try:
-        get_template(template_path)
-    except TemplateDoesNotExist:
-        logger.error("Missing roadmap template: %s", template_path)
-        messages.error(request, f"Roadmap for {domain.DomainName} is currently unavailable.")
-        return redirect("domain_result_history")
+    fallback_template = None
+    if not milestones:
+        candidate = f"Domains/{domain_folder}/roadmap_single.html"
+        try:
+            get_template(candidate)
+            fallback_template = candidate
+        except TemplateDoesNotExist:
+            logger.error("Missing roadmap template and DB milestones for: %s", domain.DomainName)
+            messages.error(request, f"Roadmap for {domain.DomainName} is currently unavailable.")
+            return redirect("domain_result_history")
 
     return render(
         request,
         "roadmap.html",
         {
+            "domain": domain,
             "domain_name": domain.DomainName,
             "domain_folder": domain_folder,
             "level": level,
+            "milestones": milestones,
+            "completed_count": len(completed_ids),
+            "total_milestones": len(milestones),
+            "user_roadmaps": user_roadmaps,
+            "fallback_template": fallback_template,
         },
+    )
+
+
+@login_required
+@require_POST
+def toggle_roadmap_milestone(request, milestone_id):
+    milestone = get_object_or_404(RoadmapMilestone, id=milestone_id)
+    existing = RoadmapStepProgress.objects.filter(user=request.user, milestone=milestone).first()
+    if existing:
+        existing.delete()
+        completed = False
+    else:
+        RoadmapStepProgress.objects.create(user=request.user, milestone=milestone)
+        completed = True
+
+    siblings = RoadmapMilestone.objects.filter(domain=milestone.domain, level=milestone.level)
+    total_count = siblings.count()
+    completed_count = RoadmapStepProgress.objects.filter(
+        user=request.user, milestone__in=siblings
+    ).count()
+
+    return JsonResponse(
+        {
+            "completed": completed,
+            "completed_count": completed_count,
+            "total_count": total_count,
+        }
     )
 
 
@@ -708,7 +809,7 @@ def reset_progress_view(request):
 
 
 # -------------------------
-# Jobs Search (SerpApi)
+# Jobs Search (SerpApi + Cache + Rate Limit)
 # -------------------------
 @login_required
 def jobs_page_view(request):
@@ -717,13 +818,18 @@ def jobs_page_view(request):
         initial_domains = [domain_query]
     else:
         try:
-            result = InterestResult.objects.get(user=request.user)
-            domain_ids = [int(x) for x in (result.recommended_domains or [])]
-            initial_domains = list(
-                Domain.objects.filter(DomainID__in=domain_ids).values_list("DomainName", flat=True)
+            result = (
+                InterestResult.objects.filter(user=request.user).order_by("-timestamp").first()
             )
-        except InterestResult.DoesNotExist:
-            initial_domains = []
+            if result:
+                domain_ids = [int(x) for x in (result.recommended_domains or [])]
+                initial_domains = list(
+                    Domain.objects.filter(DomainID__in=domain_ids).values_list(
+                        "DomainName", flat=True
+                    )
+                )
+            else:
+                initial_domains = []
         except Exception as exc:
             logger.warning("Failed to load initial domains for jobs page: %s", exc)
             initial_domains = []
@@ -733,6 +839,12 @@ def jobs_page_view(request):
 
 @login_required
 def jobs_api_view(request):
+    if is_rate_limited("jobs_api", str(request.user.id), limit=30, window_seconds=300):
+        return JsonResponse(
+            {"error": "Job search rate limit reached. Please wait a few minutes."},
+            status=429,
+        )
+
     api_key = (os.getenv("SERPAPI_API_KEY") or "").strip()
     if not api_key:
         return JsonResponse(
@@ -754,6 +866,15 @@ def jobs_api_view(request):
     upstream_failures = 0
 
     for domain in domain_queries:
+        cache_key = (
+            f"jobs:v1:{slugify(domain) or 'any'}:"
+            f"{slugify(location) or 'india'}:{employment_type or 'all'}"
+        )
+        cached_jobs = cache.get(cache_key)
+        if cached_jobs is not None:
+            all_jobs.extend(cached_jobs)
+            continue
+
         query_parts = [domain]
         if employment_type == "INTERN":
             query_parts.append("internship")
@@ -773,6 +894,7 @@ def jobs_api_view(request):
             response = requests.get("https://serpapi.com/search.json", params=params, timeout=10)
             response.raise_for_status()
             jobs = response.json().get("jobs_results", [])
+            cache.set(cache_key, jobs, timeout=getattr(settings, "JOBS_CACHE_TTL", 1800))
             all_jobs.extend(jobs)
         except requests.RequestException as exc:
             upstream_failures += 1

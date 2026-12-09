@@ -15,6 +15,7 @@ numpy
 scikit-learn
 joblib
 google-genai
+reportlab
 whitenoise
 gunicorn
 waitress

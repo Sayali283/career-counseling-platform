@@ -50,6 +50,7 @@ urlpatterns = [
     path("interest-result/", views.interest_result_view, name="interest_result"),
     path("generate-roadmap/<int:domain_id>/", views.roadmap_view, name="generate_roadmap"),
     path("roadmap/", views.roadmap_view, name="roadmap"),
+    path("roadmap/milestone/<int:milestone_id>/toggle/", views.toggle_roadmap_milestone, name="toggle_roadmap_milestone"),
     path("courses/", views.courses_view, name="courses"),
     path("search_courses/", views.search_courses, name="search_courses"),
     path("progress/", views.progress_view, name="progress"),

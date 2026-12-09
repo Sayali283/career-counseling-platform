@@ -13,6 +13,7 @@ urlpatterns = [
     path("change-template/<int:pk>/", views.change_template, name="change_template"),
     path("list/", views.resume_list, name="resume_list"),
     path("view/<int:pk>/", views.resume_view, name="resume_view"),
+    path("download/<int:pk>/", views.download_resume_pdf, name="resume_download"),
     path("edit/<int:pk>/", views.edit_resume, name="resume_edit"),
     path("delete/<int:pk>/", views.delete_resume, name="resume_delete"),
 ]

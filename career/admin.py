@@ -1,9 +1,20 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser
-from .models import InterestQuestion
-from .models import Course  # ✅ Import Course model
-from .models import UserProfile
+from .models import (
+    Course,
+    CustomUser,
+    Domain,
+    DomainQuestion,
+    DomainTestResult,
+    InterestOption,
+    InterestQuestion,
+    InterestResult,
+    Progress,
+    Roadmap,
+    RoadmapMilestone,
+    RoadmapStepProgress,
+    UserProfile,
+)
 
 class UserProfileInline(admin.StackedInline):
     model = UserProfile
@@ -55,7 +66,7 @@ class CourseAdmin(admin.ModelAdmin):
     list_display = ('title', 'domain', 'link')
     search_fields = ('title', 'domain')
 
-from .models import Domain, DomainQuestion, InterestOption
+from django.contrib import admin
 
 # ✅ Register Domain model
 @admin.register(Domain)
@@ -80,7 +91,7 @@ class InterestOptionAdmin(admin.ModelAdmin):
     list_filter = ('option_label',)
     search_fields = ('option_text',)
 
-from .models import UserProfile, InterestResult, DomainTestResult, Roadmap, Progress
+from django.contrib import admin as _admin_unused  # noqa: F401
 
 
 # ✅ Register DomainTestResult
@@ -112,3 +123,17 @@ class InterestResultAdmin(admin.ModelAdmin):
 class ProgressAdmin(admin.ModelAdmin):
     list_display = ('user', 'profile_complete', 'test_complete', 'roadmap_complete', 'courses_complete', 'domain_complete')
     search_fields = ('user__username',)
+
+
+@admin.register(RoadmapMilestone)
+class RoadmapMilestoneAdmin(admin.ModelAdmin):
+    list_display = ("domain", "level", "order", "title")
+    list_filter = ("domain", "level")
+    search_fields = ("title", "summary")
+    ordering = ("domain", "level", "order")
+
+
+@admin.register(RoadmapStepProgress)
+class RoadmapStepProgressAdmin(admin.ModelAdmin):
+    list_display = ("user", "milestone", "completed_at")
+    search_fields = ("user__username", "milestone__title")
