@@ -455,3 +455,69 @@ class SeedDataTests(TestCase):
         call_command("seed_data")
         self.assertEqual(Domain.objects.count(), 25)
         self.assertEqual(RoadmapMilestone.objects.count(), 593)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class RuntimeHardeningTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = CustomUser.objects.create_user(
+            username="csrfcheckuser",
+            email="csrfcheck@example.com",
+            password="StrongPass987!",
+        )
+
+    def test_auth_pages_disable_caching(self):
+        for route in (reverse("home"), reverse("login"), reverse("signup")):
+            res = self.client.get(route)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("no-store", res.get("Cache-Control", ""))
+
+    def test_csrf_failure_renders_themed_recovery_page(self):
+        csrf_client = Client(enforce_csrf_checks=True)
+        # Unauthenticated stale token renders Reload Login Page
+        anon_res = csrf_client.post(
+            reverse("login"),
+            {"username": "csrfcheckuser", "password": "StrongPass987!", "csrfmiddlewaretoken": "stale"},
+        )
+        self.assertEqual(anon_res.status_code, 403)
+        self.assertContains(anon_res, "Security Token Expired", status_code=403)
+        self.assertContains(anon_res, reverse("login"), status_code=403)
+
+        # Authenticated user whose second submit carries a pre-login token sees Go to Dashboard
+        csrf_client.get(reverse("login"))
+        old_token = csrf_client.cookies["csrftoken"].value
+        ok = csrf_client.post(
+            reverse("login"),
+            {"username": "csrfcheckuser", "password": "StrongPass987!", "csrfmiddlewaretoken": old_token},
+        )
+        self.assertEqual(ok.status_code, 302)
+
+        stale_res = csrf_client.post(
+            reverse("login"),
+            {"username": "csrfcheckuser", "password": "StrongPass987!", "csrfmiddlewaretoken": old_token},
+        )
+        self.assertEqual(stale_res.status_code, 403)
+        self.assertContains(stale_res, "Security Token Expired", status_code=403)
+        self.assertContains(stale_res, reverse("dashboard"), status_code=403)
+
+    def test_resume_root_route_resolves(self):
+        self.client.force_login(self.user)
+        res = self.client.get("/resume/")
+        self.assertEqual(res.status_code, 200)
+
+    @patch.dict("os.environ", {"SERPAPI_API_KEY": "super-secret-serp-key"})
+    @patch("career.views.requests.get")
+    def test_jobs_api_redacts_api_key_in_error_logs(self, mock_get):
+        import requests as req_lib
+
+        mock_get.side_effect = req_lib.ConnectionError(
+            "Failed connecting to https://serpapi.com/search.json?api_key=super-secret-serp-key&q=dev"
+        )
+        self.client.force_login(self.user)
+        with self.assertLogs("career.views", level="WARNING") as captured:
+            res = self.client.get(reverse("jobs_api"), {"domains": "Web Development"})
+        self.assertEqual(res.status_code, 502)
+        joined = "\n".join(captured.output)
+        self.assertNotIn("super-secret-serp-key", joined)
+        self.assertIn("api_key=REDACTED", joined)

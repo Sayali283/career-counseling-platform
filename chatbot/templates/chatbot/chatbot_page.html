@@ -150,7 +150,7 @@
 
     <div class="chat-main">
         <div class="chat-header">
-            <span id="chatHeader"><i class="fas fa-robot me-2"></i>Career Counseling Chatbot</span>
+            <span id="chatHeader"><i class="fas fa-robot me-2"></i><span id="chatTitleText">Career Counseling Chatbot</span></span>
             <span class="badge rounded-pill text-bg-light text-dark small">Gemini AI</span>
         </div>
         <div class="chat-messages" id="chat"></div>
@@ -172,7 +172,7 @@
 const input = document.getElementById("input");
 const chat = document.getElementById("chat");
 const sessionListEl = document.getElementById("sessionList");
-const chatHeader = document.getElementById("chatHeader");
+const chatTitleText = document.getElementById("chatTitleText");
 const sendBtn = document.getElementById("sendBtn");
 let activeSessionId = null;
 
@@ -308,7 +308,7 @@ async function loadMessages(sessionId = null) {
         if (!res.ok) return;
         const data = await res.json();
         activeSessionId = data.session_id || null;
-        chatHeader.innerHTML = `<i class="fas fa-robot me-2"></i>${data.title ? "Career Chatbot — " + data.title : "Career Counseling Chatbot"}`;
+        chatTitleText.textContent = data.title ? "Career Chatbot — " + data.title : "Career Counseling Chatbot";
         chat.replaceChildren();
         (data.messages || []).forEach(msg => addMessage(msg.sender, msg.text, false));
         scrollToBottom();
@@ -326,7 +326,7 @@ async function startNewChat() {
     if (!res.ok) return;
     const data = await res.json();
     activeSessionId = data.session.id;
-    chatHeader.innerHTML = '<i class="fas fa-robot me-2"></i>Career Counseling Chatbot';
+    chatTitleText.textContent = "Career Counseling Chatbot";
     chat.replaceChildren();
     loadSessions();
 }
@@ -377,7 +377,7 @@ async function send(overrideText = null) {
         }
         if (data.session_id) activeSessionId = data.session_id;
         if (data.session_title) {
-            chatHeader.innerHTML = `<i class="fas fa-robot me-2"></i>Career Chatbot — ${data.session_title}`;
+            chatTitleText.textContent = `Career Chatbot — ${data.session_title}`;
         }
         addMessage("bot", data.reply);
         loadSessions();

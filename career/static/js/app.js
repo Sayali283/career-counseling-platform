@@ -2,6 +2,14 @@
   const html = document.documentElement;
   const savedTheme = localStorage.getItem("cc_theme") || "dark";
   html.setAttribute("data-theme", savedTheme);
+  html.setAttribute("data-bs-theme", savedTheme);
+
+  window.getCsrfToken = function () {
+    const tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (tokenInput && tokenInput.value) return tokenInput.value;
+    const cookie = document.cookie.split("; ").find((row) => row.startsWith("csrftoken="));
+    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
+  };
 
   document.addEventListener("DOMContentLoaded", function () {
     const sidebar = document.getElementById("sidebar");
@@ -20,6 +28,7 @@
       themeToggle.addEventListener("click", () => {
         const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
         html.setAttribute("data-theme", next);
+        html.setAttribute("data-bs-theme", next);
         localStorage.setItem("cc_theme", next);
         syncThemeIcon(next);
       });

@@ -199,31 +199,40 @@
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-CSRFToken": getCookie("csrftoken")
+        "X-CSRFToken": getCsrf()
       },
       body: JSON.stringify(answers)
     })
-      .then(res => res.json())
+      .then(async res => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+        return data;
+      })
       .then(data => {
         if (data.status === "success") {
-          sessionStorage.clear();
+          Object.keys(sessionStorage)
+            .filter(k => k.startsWith("answer_"))
+            .forEach(k => sessionStorage.removeItem(k));
           window.location.href = data.redirect_url;
         } else {
-          alert("Submission failed: " + data.message);
+          alert("Submission failed: " + (data.message || "Unknown error"));
           btn.disabled = false;
           btn.textContent = "Submit Quiz";
         }
       })
-      .catch(() => {
-        alert("Error submitting test.");
+      .catch(err => {
+        alert(err.message || "Error submitting test.");
         btn.disabled = false;
         btn.textContent = "Submit Quiz";
       });
   }
 
-  function getCookie(name) {
-    const val = document.cookie.split("; ").find(r => r.startsWith(name + "="))?.split("=")[1];
-    return val ? decodeURIComponent(val) : null;
+  function getCsrf() {
+    if (typeof window.getCsrfToken === "function") return window.getCsrfToken();
+    const tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    if (tokenInput && tokenInput.value) return tokenInput.value;
+    const val = document.cookie.split("; ").find(r => r.startsWith("csrftoken="))?.split("=")[1];
+    return val ? decodeURIComponent(val) : "";
   }
 
   document.addEventListener("DOMContentLoaded", () => {

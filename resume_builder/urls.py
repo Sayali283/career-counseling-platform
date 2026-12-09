@@ -5,6 +5,7 @@ from . import views
 app_name = "resume_builder"
 
 urlpatterns = [
+    path("", views.resume_list, name="resume_home"),
     path("create/", views.create_resume, name="resume_create"),
     path("edit/<int:resume_id>/personal/", views.edit_personal, name="resume_edit_personal"),
     path("create/<int:resume_id>/education/", views.resume_education, name="resume_education"),

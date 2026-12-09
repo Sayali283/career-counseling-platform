@@ -1,7 +1,7 @@
 {% load static %}
 {% load socialaccount %}
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -99,7 +99,7 @@
                 {% endfor %}
             {% endif %}
 
-            <form method="POST" action="{% url 'login' %}">
+            <form method="POST" action="{% url 'login' %}" id="loginForm">
                 {% csrf_token %}
 
                 <div class="mb-3">
@@ -123,7 +123,7 @@
                     <a href="{% url 'account_reset_password' %}" class="text-decoration-none">Forgot password?</a>
                 </div>
 
-                <button type="submit" class="btn btn-brand w-100 py-2">Log In</button>
+                <button type="submit" id="loginSubmitBtn" class="btn btn-brand w-100 py-2">Log In</button>
 
                 <div class="text-center text-muted small my-3">or continue with</div>
 
@@ -149,6 +149,21 @@
         input.type = show ? "text" : "password";
         icon.classList.toggle("fa-eye", !show);
         icon.classList.toggle("fa-eye-slash", show);
+    }
+
+    const loginForm = document.getElementById("loginForm");
+    const loginBtn = document.getElementById("loginSubmitBtn");
+    if (loginForm && loginBtn) {
+        let submitting = false;
+        loginForm.addEventListener("submit", function (e) {
+            if (submitting) {
+                e.preventDefault();
+                return;
+            }
+            submitting = true;
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Signing in...';
+        });
     }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

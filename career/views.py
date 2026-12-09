@@ -22,6 +22,8 @@ from django.template.loader import get_template
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import slugify
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
 from career_counseling.ratelimit import get_client_ip, is_rate_limited
@@ -103,6 +105,14 @@ def _mark_progress(user, **fields):
 # -------------------------
 # Authentication Views
 # -------------------------
+def csrf_failure_view(request, reason=""):
+    """Render a themed recovery page when a stale tab submits an outdated CSRF token."""
+    logger.warning("CSRF verification failed on %s: %s", request.path, reason)
+    return render(request, "csrf_failure.html", {"reason": reason}, status=403)
+
+
+@never_cache
+@csrf_protect
 @transaction.atomic
 def signup_view(request):
     if request.user.is_authenticated:
@@ -139,6 +149,8 @@ def signup_view(request):
     return render(request, "signup.html", {"form": form})
 
 
+@never_cache
+@csrf_protect
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
@@ -1008,7 +1020,8 @@ def jobs_api_view(request):
             all_jobs.extend(jobs)
         except requests.RequestException as exc:
             upstream_failures += 1
-            logger.warning("Error fetching jobs for '%s': %s", domain, exc)
+            safe_err = re.sub(r"api_key=[^&\s]+", "api_key=REDACTED", str(exc))
+            logger.warning("Error fetching jobs for '%s': %s", domain, safe_err)
 
     if upstream_failures == len(domain_queries):
         return JsonResponse(

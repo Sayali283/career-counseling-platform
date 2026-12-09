@@ -2,6 +2,7 @@ import importlib.util
 import os
 from pathlib import Path
 
+from django.contrib.messages import constants as message_constants
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -240,6 +241,10 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 
 FORM_RENDERER = "django.forms.renderers.TemplatesSetting"
+MESSAGE_TAGS = {
+    message_constants.ERROR: "danger",
+}
+CSRF_FAILURE_VIEW = "career.views.csrf_failure_view"
 
 # Security hardening for production (when DEBUG=False)
 SECURE_CONTENT_TYPE_NOSNIFF = True

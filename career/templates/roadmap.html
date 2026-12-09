@@ -117,8 +117,6 @@
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
 <script src="{% static 'roadmap/roadmap.js' %}"></script>
 <script>
-AOS.init();
-
 document.querySelectorAll("#milestoneFilterBar .filter-chip").forEach(chip => {
   chip.addEventListener("click", () => {
     document.querySelectorAll("#milestoneFilterBar .filter-chip").forEach(c => c.classList.remove("active"));
