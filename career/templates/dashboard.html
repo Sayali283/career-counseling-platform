@@ -1,126 +1,256 @@
 {% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard | CareerPath AI{% endblock %}
+{% block page_heading %}Dashboard Overview{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="mt-4">Dashboard</h1>
-    <span style="color: #ffffff; text-shadow: 1px 1px 3px #000000; font-weight: 600;">
-        Logged in as: <strong>{{ request.user.username }}</strong>
-    </span>
-</div>
-
-<ol class="breadcrumb mb-4">
-    <li class="breadcrumb-item active" style="color: #ffffff; text-shadow: 1px 1px 3px #000000; font-weight: 600;">
-        Welcome back, <strong>{{ request.user.full_name }}</strong>
-    </li>
-</ol>
-<!-- First Row (3 Cards) -->
-<div class="row">
-    <!-- Profile Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-info text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-user-circle fa-2x me-2"></i> Profile
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'profile' %}" target="_blank">Go to Profile</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Interest Test Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-primary text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-search fa-2x me-2"></i> Find Domain of Interest
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'interest_questions' %}" target="_blank">Start Test</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Domain Test Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-warning text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-brain fa-2x me-2"></i> Domain Test
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'domain_list' %}">Take Domain Test</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Second Row (3 Cards) -->
-<div class="row">
-    <!-- Resume Builder Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-info text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-file-alt fa-2x me-2"></i> Resume Builder
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'resume_builder:resume_list' %}">Build Your Resume</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Career Chatbot Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-secondary text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-robot fa-2x me-2"></i> Career Chatbot
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'chatbot_page' %}" target="_blank">Chat Now</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Roadmap Card -->
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card bg-success text-white h-100">
-            <div class="card-body">
-                <i class="fas fa-route fa-2x me-2"></i> Roadmap
-            </div>
-            <div class="card-footer d-flex align-items-center justify-content-between">
-                <a class="small text-white stretched-link" href="{% url 'roadmap' %}" target="_blank">View Roadmap</a>
-                <div class="small text-white"><i class="fas fa-arrow-right"></i></div>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-    <!-- Contact Button -->
-    <div class="text-center mt-5">
-        <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#contactModal">
-            Contact Support
-        </button>
-    </div>
-
-    <!-- Contact Modal -->
-    <div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content rounded-4 shadow"
-                 style="background-color: var(--bs-body-bg); color: var(--bs-body-color);">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="contactModalLabel">Need Help?</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body text-center">
-                    <p>If you're experiencing any issues, feel free to contact us:</p>
-                    <a href="mailto:noreplycareercounseling@gmail.com" class="btn btn-primary">
-                        Email Support
+<div class="fade-in-up">
+    <!-- Hero Banner + Next Recommended Action -->
+    <div class="card p-4 mb-4" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.14));">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <span class="badge rounded-pill text-bg-primary mb-2">Welcome back, {{ request.user.full_name|default:request.user.username }}</span>
+                <h2 class="fw-bold mb-1">{{ next_step.title }}</h2>
+                <p class="text-muted mb-3">{{ next_step.desc }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url next_step.url_name %}" class="btn btn-brand">
+                        <i class="{{ next_step.icon }} me-2"></i>{{ next_step.cta }}
+                    </a>
+                    <a href="{% url 'domain_list' %}" class="btn btn-outline-primary rounded-3">
+                        <i class="fas fa-layer-group me-1"></i> Explore All Domains
                     </a>
                 </div>
             </div>
+            <div class="col-lg-4">
+                <div class="p-3 rounded-4" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Journey Completion</span>
+                        <span class="fw-bold">{{ done_count }}/5 Tasks</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 10px;">
+                        <div class="progress-bar" role="progressbar"
+                             style="width: {{ progress_pct }}%; background: var(--brand-gradient);"></div>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>{{ progress_pct }}% Complete</span>
+                        <a href="{% url 'progress' %}" class="text-decoration-none">Details →</a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- KPI Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="kpi-tile">
+                <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.16); color: #818cf8;">
+                    <i class="fas fa-compass"></i>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold" data-count-to="{{ recommended_domains|length }}">{{ recommended_domains|length }}</div>
+                    <div class="small text-muted">Top Matches</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="kpi-tile">
+                <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.16); color: #22d3ee;">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold" data-count-to="{{ tests_taken_count }}">{{ tests_taken_count }}</div>
+                    <div class="small text-muted">Skill Tests Taken</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="kpi-tile">
+                <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.16); color: #34d399;">
+                    <i class="fas fa-map-signs"></i>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold" data-count-to="{{ saved_roadmaps|length }}">{{ saved_roadmaps|length }}</div>
+                    <div class="small text-muted">Active Roadmaps</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="kpi-tile">
+                <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.16); color: #fbbf24;">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div>
+                    <div class="fs-4 fw-bold" data-count-to="{{ resume_count }}">{{ resume_count }}</div>
+                    <div class="small text-muted">Saved Resumes</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommended Domains + Recent Scores -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-star text-warning me-2"></i>Recommended Domains</h5>
+                    <a href="{% url 'interest_questions' %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                        {% if recommended_domains %}Retake Quiz{% else %}Take Quiz{% endif %}
+                    </a>
+                </div>
+                {% if recommended_domains %}
+                <div class="row g-3">
+                    {% for domain in recommended_domains %}
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-between text-center"
+                             style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+                            <img src="{% static 'images/icons/' %}{{ domain.icon_file }}"
+                                 alt="{{ domain.DomainName }}"
+                                 class="mx-auto mb-2"
+                                 style="height: 46px; width: 46px; object-fit: contain;"
+                                 onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+                            <div class="fw-semibold small mb-2">{{ domain.DomainName }}</div>
+                            <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-sm btn-outline-primary w-100">Skill Test</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-3">Complete the 25-question Interest Quiz to get personalized domain matches.</p>
+                    <a href="{% url 'interest_questions' %}" class="btn btn-brand btn-sm">Start Interest Quiz</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-chart-bar text-info me-2"></i>Recent Skill Scores</h5>
+                    <a href="{% url 'domain_result_history' %}" class="small text-decoration-none">View all →</a>
+                </div>
+                {% if recent_tests %}
+                <div class="d-flex flex-column gap-3">
+                    {% for res in recent_tests %}
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">{{ res.domain.DomainName }}</span>
+                            <span class="badge {% if res.score >= 60 %}text-bg-success{% elif res.score >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+                                {{ res.score }}%
+                            </span>
+                        </div>
+                        <div class="progress" style="height: 7px;">
+                            <div class="progress-bar {% if res.score >= 60 %}bg-success{% elif res.score >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
+                                 style="width: {{ res.score }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-3">No domain assessments recorded yet.</p>
+                    <a href="{% url 'domain_list' %}" class="btn btn-outline-primary btn-sm">Take Your First Skill Test</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Roadmaps Tracker -->
+    {% if saved_roadmaps %}
+    <div class="card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0"><i class="fas fa-route text-success me-2"></i>Your Active Roadmaps</h5>
+            <a href="{% url 'roadmap' %}" class="small text-decoration-none">Open Roadmap View →</a>
+        </div>
+        <div class="row g-3">
+            {% for rm in saved_roadmaps %}
+            <div class="col-md-6 col-xl-3">
+                <a href="{% url 'roadmap' %}?domain={{ rm.domain.DomainID }}" class="text-decoration-none" style="color: inherit;">
+                    <div class="p-3 rounded-4 pro-card-hover" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold small">{{ rm.domain.DomainName }}</span>
+                            <span class="badge text-bg-secondary">{{ rm.get_level_display }}</span>
+                        </div>
+                        <div class="progress mb-1" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: {{ rm.pct }}%;"></div>
+                        </div>
+                        <div class="small text-muted">{{ rm.completed_steps }}/{{ rm.total_steps }} milestones</div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Module Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <a href="{% url 'resume_builder:resume_list' %}" class="text-decoration-none">
+                <div class="card pro-card-hover p-3 h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.14); color: #818cf8;"><i class="fas fa-file-pdf"></i></div>
+                        <div>
+                            <div class="fw-bold">Resume Builder</div>
+                            <div class="small text-muted">{{ resume_count }} resume{{ resume_count|pluralize }} • ATS PDF export</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'chatbot_page' %}" class="text-decoration-none">
+                <div class="card pro-card-hover p-3 h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.14); color: #22d3ee;"><i class="fas fa-robot"></i></div>
+                        <div>
+                            <div class="fw-bold">AI Career Counselor</div>
+                            <div class="small text-muted">{{ chat_count }} chat thread{{ chat_count|pluralize }} • Gemini powered</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="{% url 'jobs_page' %}" class="text-decoration-none">
+                <div class="card pro-card-hover p-3 h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.14); color: #34d399;"><i class="fas fa-briefcase"></i></div>
+                        <div>
+                            <div class="fw-bold">Live Job Search</div>
+                            <div class="small text-muted">Curated roles &amp; internships</div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="text-center">
+        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#contactModal">
+            <i class="fas fa-life-ring me-1"></i> Contact Support
+        </button>
+    </div>
+</div>
+
+<!-- Support Modal -->
+<div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4" style="background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);">
+            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
+                <h5 class="modal-title" id="contactModalLabel">Need Help?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <p class="text-muted">If you're experiencing any issues, feel free to contact support:</p>
+                <a href="mailto:noreplycareercounseling@gmail.com" class="btn btn-brand">
+                    <i class="fas fa-envelope me-2"></i>Email Support
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

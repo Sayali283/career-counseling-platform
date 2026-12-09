@@ -1,269 +1,208 @@
+{% extends "base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="light">
-<head>
-  <meta charset="UTF-8">
-  <title>{{ domain.DomainName }} Quiz</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    body {
-      background: url("{% static 'images/ChatGPT.png' %}") center center / cover no-repeat fixed;
-      backdrop-filter: blur(6px);
-      min-height: 100vh;
-      font-family: 'Segoe UI', sans-serif;
-    }
 
-    .card {
-      backdrop-filter: blur(10px);
-      background: rgba(255, 255, 255, 0.15);
-      border-radius: 1rem;
-      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-      padding: 2rem;
-    }
+{% block title %}{{ domain.DomainName }} Skill Test | CareerPath AI{% endblock %}
+{% block page_heading %}{{ domain.DomainName }} Assessment{% endblock %}
 
-    .form-check {
-      margin-bottom: 0.8rem;
-    }
+{% block extra_css %}
+<style>
+  .question-container { display: none; }
+  .option-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .option-tile:hover {
+    border-color: var(--brand-primary);
+    background: rgba(99, 102, 241, 0.1);
+  }
+  .question-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .question-btn.active { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35); }
+  .question-btn.selected { background: var(--brand-primary); color: #ffffff; border-color: transparent; }
+  .question-btn.active.selected { background: var(--brand-gradient); }
+</style>
+{% endblock %}
 
-    .btn-custom {
-      margin: 0.5rem;
-    }
+{% block content %}
+<div class="fade-in-up">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h2 class="fw-bold mb-1">{{ domain.DomainName }} Quiz</h2>
+      <p class="text-muted small mb-0" id="question-number"></p>
+    </div>
+    <span class="badge rounded-pill text-bg-secondary" id="progressText">0% answered</span>
+  </div>
 
-    .main-layout {
-      display: flex;
-      flex-direction: row;
-      gap: 2rem;
-      justify-content: space-between;
-    }
+  <div class="progress mb-4" style="height: 8px;">
+    <div id="progress-bar" class="progress-bar" role="progressbar" style="width: 0%; background: var(--brand-gradient);" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
 
-    .quiz-container {
-      flex: 1;
-    }
-
-    #question-sidebar {
-      position: sticky;
-      top: 2rem;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 10px;
-      border-radius: 10px;
-      background-color: rgba(255, 255, 255, 0.8);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      width: 100px;
-    }
-
-    .question-btn {
-      width: 40px;
-      height: 40px;
-      line-height: 40px;
-      font-size: 14px;
-      margin: 5px;
-      text-align: center;
-      border-radius: 50%;
-      border: 1px solid #ccc;
-      background-color: #f8f9fa;
-      cursor: pointer;
-    }
-
-    .question-btn:hover {
-      background-color: #e9ecef;
-    }
-
-    .question-btn.active {
-      background-color: #28a745;
-      color: white;
-    }
-
-    .question-btn.selected {
-      background-color: #007bff;
-      color: white;
-    }
-
-    .question-btn.active.selected {
-      background: linear-gradient(135deg, #007bff 40%, #28a745 60%);
-    }
-
-    .question-container {
-      display: none;
-    }
-
-    @media (max-width: 991px) {
-      .main-layout {
-        flex-direction: column;
-      }
-
-      #question-sidebar {
-        position: static;
-        max-height: none;
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        width: auto;
-      }
-
-      .question-btn {
-        margin: 5px;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="container py-5 main-layout">
-    <div class="quiz-container">
-      <div class="card">
-        <h2 class="text-center mb-4">{{ domain.DomainName }} Quiz</h2>
-        <div class="progress mb-3">
-          <div id="progress-bar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
-        </div>
-        <div id="question-number"></div>
-
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card p-4">
         {% for question in questions %}
-          <div class="question-container" id="question_{{ question.DomainQuestionID }}">
-            <h5><strong>Question {{ forloop.counter }}</strong></h5>
-            <p class="mb-3">{{ question.QuestionText }}</p>
+        <div class="question-container" id="question_{{ question.DomainQuestionID }}">
+          <span class="badge rounded-pill text-bg-primary mb-2">Question {{ forloop.counter }} of {{ questions|length }}</span>
+          <h5 class="fw-bold mb-4">{{ question.QuestionText }}</h5>
 
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_A" value="A" onclick="selectOption('{{ question.DomainQuestionID }}', 'A')">
-              <label class="form-check-label" for="q{{ question.DomainQuestionID }}_A">A. {{ question.OptionA }}</label>
-            </div>
-
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_B" value="B" onclick="selectOption('{{ question.DomainQuestionID }}', 'B')">
-              <label class="form-check-label" for="q{{ question.DomainQuestionID }}_B">B. {{ question.OptionB }}</label>
-            </div>
-
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_C" value="C" onclick="selectOption('{{ question.DomainQuestionID }}', 'C')">
-              <label class="form-check-label" for="q{{ question.DomainQuestionID }}_C">C. {{ question.OptionC }}</label>
-            </div>
-
-            <div class="form-check">
-              <input class="form-check-input" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_D" value="D" onclick="selectOption('{{ question.DomainQuestionID }}', 'D')">
-              <label class="form-check-label" for="q{{ question.DomainQuestionID }}_D">D. {{ question.OptionD }}</label>
-            </div>
-          </div>
+          <label class="option-tile" for="q{{ question.DomainQuestionID }}_A">
+            <input class="form-check-input m-0" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_A" value="A" onclick="selectOption('{{ question.DomainQuestionID }}', 'A')">
+            <span><strong>A.</strong> {{ question.OptionA }}</span>
+          </label>
+          <label class="option-tile" for="q{{ question.DomainQuestionID }}_B">
+            <input class="form-check-input m-0" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_B" value="B" onclick="selectOption('{{ question.DomainQuestionID }}', 'B')">
+            <span><strong>B.</strong> {{ question.OptionB }}</span>
+          </label>
+          <label class="option-tile" for="q{{ question.DomainQuestionID }}_C">
+            <input class="form-check-input m-0" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_C" value="C" onclick="selectOption('{{ question.DomainQuestionID }}', 'C')">
+            <span><strong>C.</strong> {{ question.OptionC }}</span>
+          </label>
+          <label class="option-tile" for="q{{ question.DomainQuestionID }}_D">
+            <input class="form-check-input m-0" type="radio" name="question_{{ question.DomainQuestionID }}" id="q{{ question.DomainQuestionID }}_D" value="D" onclick="selectOption('{{ question.DomainQuestionID }}', 'D')">
+            <span><strong>D.</strong> {{ question.OptionD }}</span>
+          </label>
+        </div>
         {% empty %}
-          <p class="text-danger">No questions available for this domain.</p>
+        <p class="text-danger mb-0">No questions available for this domain.</p>
         {% endfor %}
 
-        <div class="text-center mt-4">
-          <button id="prev-btn" class="btn btn-secondary btn-custom" onclick="prevQuestion()">Previous</button>
-          <button id="next-btn" class="btn btn-primary btn-custom" onclick="nextQuestion()">Next</button>
-          <button class="btn btn-success btn-custom" onclick="submitTest()">Submit</button>
+        <div class="d-flex justify-content-between mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+          <button id="prev-btn" class="btn btn-outline-secondary rounded-3" onclick="prevQuestion()">← Previous</button>
+          <button id="next-btn" class="btn btn-brand" onclick="nextQuestion()">Next →</button>
         </div>
       </div>
     </div>
 
-    <div id="question-sidebar">
-      {% for question in questions %}
-        <button class="question-btn" id="btn_{{ question.DomainQuestionID }}" onclick="navigateToQuestion({{ forloop.counter0 }})" title="Question {{ forloop.counter }}">
-          {{ forloop.counter }}
+    <div class="col-lg-4">
+      <div class="card p-4 position-sticky" style="top: 84px;">
+        <h6 class="fw-bold mb-3">Question Navigator</h6>
+        <div class="d-flex flex-wrap gap-2 mb-4" id="question-sidebar">
+          {% for question in questions %}
+          <button type="button" class="question-btn" id="btn_{{ question.DomainQuestionID }}" onclick="navigateToQuestion({{ forloop.counter0 }})">
+            {{ forloop.counter }}
+          </button>
+          {% endfor %}
+        </div>
+        <button type="button" id="submitDomainBtn" class="btn btn-success w-100 py-2 fw-semibold rounded-3" onclick="submitTest()">
+          Submit Quiz
         </button>
-      {% endfor %}
+      </div>
     </div>
   </div>
+</div>
+{% endblock %}
 
-  <script>
-    let currentQuestion = 0;
-    const questions = document.querySelectorAll('.question-container');
+{% block extra_js %}
+<script>
+  let currentQuestion = 0;
+  const questions = document.querySelectorAll(".question-container");
 
-    function showQuestion(index) {
-      if (!questions.length) return;
-      questions.forEach((q, i) => {
-        q.style.display = i === index ? "block" : "none";
-      });
-
-      document.getElementById("question-number").innerText = `Question ${index + 1} of ${questions.length}`;
-      updateSidebar(index);
-      updateProgress();
-    }
-
-    function selectOption(questionId, option) {
-      sessionStorage.setItem(`answer_${questionId}`, option);
-      document.getElementById("btn_" + questionId).classList.add("selected");
-      updateProgress();
-    }
-
-    function loadAnswersFromStorage() {
-      questions.forEach(q => {
-        const qid = q.id.split('_')[1];
-        const saved = sessionStorage.getItem(`answer_${qid}`);
-        if (saved) {
-          const radio = document.getElementById(`q${qid}_${saved}`);
-          if (radio) {
-            radio.checked = true;
-            document.getElementById("btn_" + qid).classList.add("selected");
-          }
-        }
-      });
-    }
-
-    function updateSidebar(index) {
-      const buttons = document.getElementsByClassName("question-btn");
-      for (let i = 0; i < buttons.length; i++) {
-        buttons[i].classList.remove("active");
-      }
-      buttons[index].classList.add("active");
-    }
-
-    function updateProgress() {
-      const total = questions.length;
-      if (!total) return;
-      let answered = 0;
-      questions.forEach(q => {
-        const qid = q.id.split('_')[1];
-        if (sessionStorage.getItem(`answer_${qid}`)) answered++;
-      });
-      const percent = Math.floor((answered / total) * 100);
-      const progressBar = document.getElementById("progress-bar");
-      progressBar.style.width = `${percent}%`;
-      progressBar.setAttribute("aria-valuenow", percent);
-    }
-
-    function nextQuestion() {
-  if (currentQuestion < questions.length - 1) {
-    currentQuestion++;
-  } else {
-    currentQuestion = 0; // Loop back to question 1
+  function showQuestion(index) {
+    if (!questions.length) return;
+    questions.forEach((q, i) => { q.style.display = i === index ? "block" : "none"; });
+    document.getElementById("question-number").innerText = `Question ${index + 1} of ${questions.length}`;
+    updateSidebar(index);
+    updateProgress();
   }
-  showQuestion(currentQuestion);
-}
 
+  function selectOption(questionId, option) {
+    sessionStorage.setItem(`answer_${questionId}`, option);
+    document.getElementById("btn_" + questionId)?.classList.add("selected");
+    updateProgress();
+  }
 
-    function prevQuestion() {
-      if (currentQuestion > 0) {
-        currentQuestion--;
-        showQuestion(currentQuestion);
+  function loadAnswersFromStorage() {
+    questions.forEach(q => {
+      const qid = q.id.split("_")[1];
+      const saved = sessionStorage.getItem(`answer_${qid}`);
+      if (saved) {
+        const radio = document.getElementById(`q${qid}_${saved}`);
+        if (radio) {
+          radio.checked = true;
+          document.getElementById("btn_" + qid)?.classList.add("selected");
+        }
       }
-    }
+    });
+  }
 
-    function navigateToQuestion(index) {
-      currentQuestion = index;
+  function updateSidebar(index) {
+    const buttons = document.getElementsByClassName("question-btn");
+    for (let i = 0; i < buttons.length; i++) buttons[i].classList.remove("active");
+    buttons[index]?.classList.add("active");
+  }
+
+  function updateProgress() {
+    const total = questions.length;
+    if (!total) return;
+    let answered = 0;
+    questions.forEach(q => {
+      const qid = q.id.split("_")[1];
+      if (sessionStorage.getItem(`answer_${qid}`)) answered++;
+    });
+    const percent = Math.floor((answered / total) * 100);
+    const progressBar = document.getElementById("progress-bar");
+    progressBar.style.width = `${percent}%`;
+    progressBar.setAttribute("aria-valuenow", percent);
+    document.getElementById("progressText").textContent = `${answered}/${total} (${percent}%)`;
+  }
+
+  function nextQuestion() {
+    currentQuestion = currentQuestion < questions.length - 1 ? currentQuestion + 1 : 0;
+    showQuestion(currentQuestion);
+  }
+
+  function prevQuestion() {
+    if (currentQuestion > 0) {
+      currentQuestion--;
       showQuestion(currentQuestion);
     }
+  }
 
-    function submitTest() {
-      const answers = {};
-      questions.forEach(q => {
-        const qid = q.id.split('_')[1];
-        const selected = sessionStorage.getItem(`answer_${qid}`);
-        if (selected) {
-          answers[qid] = selected;
-        }
-      });
+  function navigateToQuestion(index) {
+    currentQuestion = index;
+    showQuestion(currentQuestion);
+  }
 
-      const total = questions.length;
-      const unanswered = total - Object.keys(answers).length;
-      if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
+  function submitTest() {
+    const answers = {};
+    questions.forEach(q => {
+      const qid = q.id.split("_")[1];
+      const selected = sessionStorage.getItem(`answer_${qid}`);
+      if (selected) answers[qid] = selected;
+    });
 
-      fetch("{% url 'submit_test' domain_id=domain.DomainID %}", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRFToken": getCookie("csrftoken")
-        },
-        body: JSON.stringify(answers)
-      })
+    const unanswered = questions.length - Object.keys(answers).length;
+    if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
+
+    const btn = document.getElementById("submitDomainBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Grading...';
+
+    fetch("{% url 'submit_test' domain_id=domain.DomainID %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken")
+      },
+      body: JSON.stringify(answers)
+    })
       .then(res => res.json())
       .then(data => {
         if (data.status === "success") {
@@ -271,33 +210,25 @@
           window.location.href = data.redirect_url;
         } else {
           alert("Submission failed: " + data.message);
+          btn.disabled = false;
+          btn.textContent = "Submit Quiz";
         }
       })
-      .catch(err => {
-        console.error(err);
+      .catch(() => {
         alert("Error submitting test.");
+        btn.disabled = false;
+        btn.textContent = "Submit Quiz";
       });
-    }
+  }
 
-    function getCookie(name) {
-      let cookieValue = null;
-      if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-          const cookie = cookies[i].trim();
-          if (cookie.substring(0, name.length + 1) === (name + '=')) {
-            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-            break;
-          }
-        }
-      }
-      return cookieValue;
-    }
+  function getCookie(name) {
+    const val = document.cookie.split("; ").find(r => r.startsWith(name + "="))?.split("=")[1];
+    return val ? decodeURIComponent(val) : null;
+  }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      loadAnswersFromStorage();
-      showQuestion(currentQuestion);
-    });
-  </script>
-</body>
-</html>
+  document.addEventListener("DOMContentLoaded", () => {
+    loadAnswersFromStorage();
+    showQuestion(currentQuestion);
+  });
+</script>
+{% endblock %}

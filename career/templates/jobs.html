@@ -1,87 +1,62 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block title %}Job Search | CareerPath AI{% endblock %}
+{% block page_heading %}Job Search{% endblock %}
+
 {% block content %}
-<style>
-    .job-filters-container {
-        display: flex;
-        align-items: flex-end;
-        gap: 1rem;
-        padding: 1.5rem;
-        background-color: rgba(255, 255, 255, 0.2);
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-    .filter-item {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-    }
-    .filter-item label {
-        font-size: 0.9rem;
-        color: #bdc3c7;
-        margin-bottom: 0.5rem;
-    }
-    .filter-item .input-group, .filter-item select {
-        width: 100%;
-    }
-    #searchButton {
-        height: 40px;
-        flex-shrink: 0;
-    }
-    .container #job-listings-container > p {
-        color: #ffffff !important;
-        font-size: 1.1rem;
-        font-weight: 500;
-    }
-    .card.mb-3 {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .card.mb-3:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-    }
-</style>
+<div class="fade-in-up">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold mb-1">Live Job &amp; Internship Search</h2>
+            <p class="text-muted small mb-0">Personalized from your top domain recommendations or custom queries.</p>
+        </div>
+        <span class="badge rounded-pill text-bg-secondary px-3 py-2" id="jobsCountBadge">Ready</span>
+    </div>
 
-<div class="container mt-4">
-    <h2 class="text-center mb-4">Job Search</h2>
-
-    <div class="job-filters-container mb-4">
-        <div class="filter-item">
-            <label for="jobQueryInput">What</label>
-            <div class="input-group">
-                <i class="fas fa-search"></i>
+    <div class="card p-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="jobQueryInput" class="form-label small fw-semibold">What</label>
                 <input type="text" id="jobQueryInput" class="form-control" placeholder="Job title or domain">
             </div>
-        </div>
-        <div class="filter-item">
-            <label for="locationInput">Where</label>
-            <div class="input-group">
-                <i class="fas fa-map-marker-alt"></i>
-                <input type="text" id="locationInput" class="form-control" placeholder="City or 'remote'">
+            <div class="col-md-3">
+                <label for="locationInput" class="form-label small fw-semibold">Where</label>
+                <input type="text" id="locationInput" class="form-control" placeholder="City or 'remote'" value="India">
+            </div>
+            <div class="col-md-3">
+                <label for="jobTypeSelect" class="form-label small fw-semibold">Job Type</label>
+                <select id="jobTypeSelect" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="FULLTIME">Full-time</option>
+                    <option value="PARTTIME">Part-time</option>
+                    <option value="INTERN">Internship</option>
+                    <option value="CONTRACTOR">Contract</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button id="searchButton" class="btn btn-brand w-100">Find Jobs</button>
             </div>
         </div>
-        <div class="filter-item">
-            <label for="jobTypeSelect">Job Type</label>
-            <select id="jobTypeSelect" class="form-control">
-                <option value="">All Types</option>
-                <option value="FULLTIME">Full-time</option>
-                <option value="PARTTIME">Part-time</option>
-                <option value="INTERN">Internship</option>
-                <option value="CONTRACTOR">Contract</option>
-            </select>
+
+        {% if initial_domains %}
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+            <span class="small text-muted">Recommended for you:</span>
+            {% for dom in initial_domains %}
+            <button type="button" class="filter-chip quick-domain-chip" data-domain="{{ dom }}">{{ dom }}</button>
+            {% endfor %}
         </div>
-        <button id="searchButton" class="btn btn-primary">Find Jobs</button>
+        {% endif %}
     </div>
 
-    <h3 id="forYouHeading" class="mb-3" style="display: none;">For you</h3>
-    <div id="job-listings-container">
-        <p class="text-center text-muted">Searching for jobs...</p>
-    </div>
+    <h5 id="forYouHeading" class="fw-bold mb-3" style="display: none;">Recommended Openings</h5>
+    <div id="job-listings-container" class="row g-3"></div>
 </div>
 
 {{ initial_domains|json_script:"initial-domains-data" }}
+{% endblock %}
 
+{% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const jobQueryInput = document.getElementById('jobQueryInput');
@@ -90,6 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchButton = document.getElementById('searchButton');
     const listingsContainer = document.getElementById('job-listings-container');
     const forYouHeading = document.getElementById('forYouHeading');
+    const countBadge = document.getElementById('jobsCountBadge');
 
     function safeHttpUrl(url) {
         if (!url) return null;
@@ -101,59 +77,78 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function renderSkeletons() {
+        listingsContainer.replaceChildren();
+        for (let i = 0; i < 4; i++) {
+            const col = document.createElement('div');
+            col.className = 'col-md-6';
+            const sk = document.createElement('div');
+            sk.className = 'skeleton-card';
+            col.appendChild(sk);
+            listingsContainer.appendChild(col);
+        }
+    }
+
     function showStatusMessage(text, extraClass = 'text-muted') {
         listingsContainer.replaceChildren();
+        const col = document.createElement('div');
+        col.className = 'col-12 text-center py-4';
         const p = document.createElement('p');
-        p.className = `text-center ${extraClass}`;
+        p.className = `${extraClass} mb-0`;
         p.textContent = text;
-        listingsContainer.appendChild(p);
+        col.appendChild(p);
+        listingsContainer.appendChild(col);
     }
 
     const fetchAndDisplayJobs = async (domains, location, jobType) => {
         if (!domains || domains.length === 0 || !domains[0]) {
-            showStatusMessage('Enter a search term to find jobs.');
+            countBadge.textContent = '0 jobs';
+            showStatusMessage('Enter a job title or domain to search.');
             return;
         }
 
-        showStatusMessage('Searching for jobs...');
+        countBadge.textContent = 'Searching...';
+        renderSkeletons();
 
         const domainsString = domains.join(',');
         const locationString = location || 'India';
-
         let apiUrl = `/api/jobs/?domains=${encodeURIComponent(domainsString)}&location=${encodeURIComponent(locationString)}`;
-        if (jobType) {
-            apiUrl += `&employment_type=${encodeURIComponent(jobType)}`;
-        }
+        if (jobType) apiUrl += `&employment_type=${encodeURIComponent(jobType)}`;
 
         try {
             const response = await fetch(apiUrl);
             const payload = await response.json();
             if (!response.ok) {
+                countBadge.textContent = 'Unavailable';
                 showStatusMessage(payload.error || 'Unable to fetch jobs right now.', 'text-warning');
                 return;
             }
 
             listingsContainer.replaceChildren();
-
             if (Array.isArray(payload) && payload.length > 0) {
+                countBadge.textContent = `${payload.length} opening${payload.length === 1 ? '' : 's'}`;
                 payload.forEach(job => {
+                    const col = document.createElement('div');
+                    col.className = 'col-md-6';
+
                     const card = document.createElement('div');
-                    card.className = 'card mb-3';
+                    card.className = 'card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between';
 
-                    const body = document.createElement('div');
-                    body.className = 'card-body';
-
+                    const top = document.createElement('div');
                     const titleEl = document.createElement('h5');
-                    titleEl.className = 'card-title';
+                    titleEl.className = 'fw-bold mb-1';
                     titleEl.textContent = job.title || 'Untitled Role';
 
-                    const companyEl = document.createElement('h6');
-                    companyEl.className = 'card-subtitle mb-2 text-muted';
+                    const companyEl = document.createElement('div');
+                    companyEl.className = 'text-primary fw-semibold small mb-2';
                     companyEl.textContent = job.company_name || '';
 
                     const locationEl = document.createElement('p');
-                    locationEl.className = 'card-text';
+                    locationEl.className = 'small text-muted mb-3';
                     locationEl.textContent = job.location || '';
+
+                    top.append(titleEl, companyEl, locationEl);
+                    card.appendChild(top);
 
                     const applyLink = safeHttpUrl(job.apply_options?.[0]?.link);
                     const applyAnchor = document.createElement('a');
@@ -161,24 +156,25 @@ document.addEventListener('DOMContentLoaded', () => {
                     applyAnchor.rel = 'noopener noreferrer';
                     if (applyLink) {
                         applyAnchor.href = applyLink;
-                        applyAnchor.className = 'btn btn-sm btn-outline-primary';
-                        applyAnchor.textContent = 'Apply';
+                        applyAnchor.className = 'btn btn-sm btn-brand align-self-start';
+                        applyAnchor.textContent = 'Apply Now →';
                     } else {
                         const searchTerm = encodeURIComponent(`${job.title || ''} ${job.company_name || ''}`.trim());
                         applyAnchor.href = `https://www.google.com/search?q=${searchTerm}`;
-                        applyAnchor.className = 'btn btn-sm btn-secondary';
-                        applyAnchor.textContent = 'Find on Google';
+                        applyAnchor.className = 'btn btn-sm btn-outline-primary align-self-start';
+                        applyAnchor.textContent = 'Find on Google →';
                     }
 
-                    body.append(titleEl, companyEl, locationEl, applyAnchor);
-                    card.appendChild(body);
-                    listingsContainer.appendChild(card);
+                    card.appendChild(applyAnchor);
+                    col.appendChild(card);
+                    listingsContainer.appendChild(col);
                 });
             } else {
+                countBadge.textContent = '0 openings';
                 showStatusMessage('No jobs found for this search.');
             }
-        } catch (error) {
-            console.error('Failed to fetch jobs:', error);
+        } catch {
+            countBadge.textContent = 'Error';
             showStatusMessage('Sorry, there was an error fetching jobs. Please try again later.', 'text-danger');
         }
     };
@@ -193,7 +189,8 @@ document.addEventListener('DOMContentLoaded', () => {
         forYouHeading.style.display = 'block';
         fetchAndDisplayJobs(initialDomains, 'India', '');
     } else {
-        showStatusMessage('Take an assessment to get personalized job recommendations!');
+        countBadge.textContent = 'Ready';
+        showStatusMessage('Take the Interest Assessment to get personalized job recommendations!');
     }
 
     const performSearch = () => {
@@ -205,6 +202,14 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     searchButton.addEventListener('click', performSearch);
+    jobQueryInput.addEventListener('keypress', e => { if (e.key === 'Enter') performSearch(); });
+
+    document.querySelectorAll('.quick-domain-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            jobQueryInput.value = chip.getAttribute('data-domain');
+            performSearch();
+        });
+    });
 });
 </script>
 {% endblock %}

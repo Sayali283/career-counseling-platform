@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}{{ domain_name }} Roadmap | CareerPath AI{% endblock %}
+{% block page_heading %}{{ domain_name }} Roadmap{% endblock %}
+
 {% block extra_css %}
 <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'roadmap/roadmap.css' %}">
 <style>
   .roadmap-switcher {
-    background: rgba(15, 32, 39, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 12px;
-    padding: 1rem 1.25rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 0.9rem 1.15rem;
   }
   .milestone-card-header {
     display: flex;
@@ -22,83 +25,92 @@
     flex-shrink: 0;
   }
   .roadmap-content.completed-milestone {
-    border: 2px solid #2ecc71;
-    box-shadow: 0 0 18px rgba(46, 204, 113, 0.45);
+    border-color: var(--success);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), var(--shadow-card);
   }
 </style>
 {% endblock %}
 
 {% block content %}
-{% if user_roadmaps|length > 1 %}
-<div class="container mt-3">
-  <div class="roadmap-switcher d-flex flex-wrap align-items-center justify-content-between gap-2 text-white">
-    <span class="fw-semibold"><i class="fas fa-layer-group me-2"></i>Your Saved Roadmaps:</span>
+<div class="fade-in-up">
+  {% if user_roadmaps|length > 1 %}
+  <div class="roadmap-switcher d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <span class="fw-semibold small"><i class="fas fa-layer-group me-2"></i>Saved Roadmaps:</span>
     <div class="d-flex flex-wrap gap-2">
       {% for rm in user_roadmaps %}
       <a href="{% url 'roadmap' %}?domain={{ rm.domain.DomainID }}"
-         class="btn btn-sm {% if rm.domain.DomainID == domain.DomainID %}btn-primary{% else %}btn-outline-light{% endif %}">
+         class="btn btn-sm {% if rm.domain.DomainID == domain.DomainID %}btn-brand{% else %}btn-outline-primary{% endif %}">
         {{ rm.domain.DomainName }} ({{ rm.get_level_display }})
       </a>
       {% endfor %}
     </div>
   </div>
-</div>
-{% endif %}
+  {% endif %}
 
-{% if milestones %}
-<div class="hero">
-  <div class="container">
-    <h1>{{ domain_name }} Roadmap – {{ level|capfirst }} Level</h1>
-    <p class="lead mt-3">Explore each milestone below, open detailed resources, and track your completion progress.</p>
-    <div class="mx-auto mt-3" style="max-width: 460px;">
-      <div class="d-flex justify-content-between small mb-1">
-        <span>Milestone Progress</span>
-        <span id="milestoneProgressText">{{ completed_count }} / {{ total_milestones }} completed</span>
-      </div>
-      <div class="progress" style="height: 10px;">
-        <div id="milestoneProgressBar" class="progress-bar bg-success" role="progressbar"
-             style="width: {% if total_milestones %}{% widthratio completed_count total_milestones 100 %}{% else %}0{% endif %}%;"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="container roadmap-container">
-  <h2 class="text-center mb-5 text-white">{{ domain_name }} Milestones</h2>
-  <div class="roadmap">
-    {% for ms in milestones %}
-    <div class="roadmap-point {% if forloop.counter|divisibleby:2 %}right{% else %}left{% endif %}" data-aos="fade-up">
-      <div class="roadmap-content {% if ms.is_completed %}completed-milestone{% endif %}" data-modal="modal-{{ ms.id }}">
-        <div class="milestone-card-header">
-          <h3 class="mb-2">{{ ms.title }}</h3>
-          <button type="button"
-                  class="btn btn-sm milestone-toggle-btn {% if ms.is_completed %}btn-success{% else %}btn-outline-light{% endif %}"
-                  data-milestone-id="{{ ms.id }}"
-                  onclick="event.stopPropagation(); toggleMilestone({{ ms.id }}, this);">
-            {% if ms.is_completed %}✓ Done{% else %}Mark Done{% endif %}
-          </button>
+  {% if milestones %}
+  <div class="hero mb-4">
+    <div class="container">
+      <span class="badge rounded-pill text-bg-light text-dark mb-2">{{ level|capfirst }} Track</span>
+      <h1 class="fw-bold">{{ domain_name }} Roadmap</h1>
+      <p class="lead opacity-75 mt-2 mb-3">Click any milestone card to view curated courses, tools, and projects, and mark milestones complete as you go.</p>
+      <div class="mx-auto" style="max-width: 460px;">
+        <div class="d-flex justify-content-between small mb-1">
+          <span>Milestone Progress</span>
+          <span id="milestoneProgressText">{{ completed_count }} / {{ total_milestones }} completed</span>
         </div>
-        <p class="mb-0">{{ ms.summary }}</p>
+        <div class="progress" style="height: 10px; background: rgba(255,255,255,0.2);">
+          <div id="milestoneProgressBar" class="progress-bar bg-success" role="progressbar"
+               style="width: {% if total_milestones %}{% widthratio completed_count total_milestones 100 %}{% else %}0{% endif %}%;"></div>
+        </div>
       </div>
     </div>
-    {% endfor %}
   </div>
-</div>
 
-{% for ms in milestones %}
-<div id="modal-{{ ms.id }}" class="modal">
-  <div class="modal-content">
-    <span class="close">&times;</span>
-    <h2>{{ ms.title }}</h2>
-    {{ ms.details_html|safe }}
+  <div class="d-flex justify-content-center flex-wrap gap-2 mb-3" id="milestoneFilterBar">
+    <button type="button" class="filter-chip active" data-filter="all">All Milestones</button>
+    <button type="button" class="filter-chip" data-filter="pending">Remaining</button>
+    <button type="button" class="filter-chip" data-filter="done">Completed</button>
   </div>
-</div>
-{% endfor %}
 
-{% csrf_token %}
-{% elif fallback_template %}
-  {% include fallback_template %}
-{% endif %}
+  <div class="roadmap-container">
+    <div class="roadmap">
+      {% for ms in milestones %}
+      <div class="roadmap-point {% if forloop.counter|divisibleby:2 %}right{% else %}left{% endif %} milestone-node"
+           data-done="{{ ms.is_completed|yesno:'true,false' }}"
+           data-aos="fade-up">
+        <div class="roadmap-content {% if ms.is_completed %}completed-milestone{% endif %}" data-modal="modal-{{ ms.id }}">
+          <div class="milestone-card-header">
+            <h3 class="mb-2">{{ ms.title }}</h3>
+            <button type="button"
+                    class="btn btn-sm milestone-toggle-btn {% if ms.is_completed %}btn-success{% else %}btn-outline-success{% endif %}"
+                    data-milestone-id="{{ ms.id }}"
+                    onclick="event.stopPropagation(); toggleMilestone({{ ms.id }}, this);">
+              {% if ms.is_completed %}✓ Done{% else %}Mark Done{% endif %}
+            </button>
+          </div>
+          <p class="mb-2">{{ ms.summary }}</p>
+          <span class="small text-primary fw-semibold">View details →</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% for ms in milestones %}
+  <div id="modal-{{ ms.id }}" class="modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2 class="h4 fw-bold mb-3">{{ ms.title }}</h2>
+      {{ ms.details_html|safe }}
+    </div>
+  </div>
+  {% endfor %}
+
+  {% csrf_token %}
+  {% elif fallback_template %}
+    {% include fallback_template %}
+  {% endif %}
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -107,27 +119,41 @@
 <script>
 AOS.init();
 
+document.querySelectorAll("#milestoneFilterBar .filter-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#milestoneFilterBar .filter-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    const mode = chip.getAttribute("data-filter");
+    document.querySelectorAll(".milestone-node").forEach(node => {
+      const done = node.getAttribute("data-done") === "true";
+      const show = mode === "all" || (mode === "done" && done) || (mode === "pending" && !done);
+      node.classList.toggle("d-none", !show);
+    });
+  });
+});
+
 function toggleMilestone(milestoneId, btn) {
   const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
   fetch(`/roadmap/milestone/${milestoneId}/toggle/`, {
     method: "POST",
-    headers: {
-      "X-CSRFToken": csrfToken
-    }
+    headers: { "X-CSRFToken": csrfToken }
   })
     .then(res => res.json())
     .then(data => {
       const card = btn.closest(".roadmap-content");
+      const node = btn.closest(".milestone-node");
       if (data.completed) {
-        btn.classList.remove("btn-outline-light");
+        btn.classList.remove("btn-outline-success");
         btn.classList.add("btn-success");
         btn.textContent = "✓ Done";
         card?.classList.add("completed-milestone");
+        node?.setAttribute("data-done", "true");
       } else {
         btn.classList.remove("btn-success");
-        btn.classList.add("btn-outline-light");
+        btn.classList.add("btn-outline-success");
         btn.textContent = "Mark Done";
         card?.classList.remove("completed-milestone");
+        node?.setAttribute("data-done", "false");
       }
       const pct = data.total_count > 0 ? Math.round((data.completed_count / data.total_count) * 100) : 0;
       const bar = document.getElementById("milestoneProgressBar");

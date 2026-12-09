@@ -1,29 +1,53 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Assessments | CareerPath AI{% endblock %}
+{% block page_heading %}Assessment Hub{% endblock %}
+
 {% block content %}
-<div class="container py-5">
-  <h2 class="text-center mb-5">Choose Your Test</h2>
-  <div class="row justify-content-center">
+<div class="fade-in-up py-3">
+  <div class="text-center mb-5">
+    <span class="badge rounded-pill text-bg-primary mb-2">Two-Step Career Evaluation</span>
+    <h2 class="fw-bold">Choose Your Assessment</h2>
+    <p class="text-muted mx-auto" style="max-width: 620px;">
+      Start with the Interest Quiz if you are exploring career options, or jump straight into a Domain Skill Test to benchmark your technical depth.
+    </p>
+  </div>
 
-    <!-- Interest-based test box -->
-    <div class="col-md-5 mb-4">
-      <div class="card shadow-sm p-4 h-100">
-        <h4 class="mb-3">Find Your Domain of Interest</h4>
-        <p>Unsure where to begin? Take a test based on your preferences and get matched with domains that fit you best.</p>
-        <a href="{% url 'interest_questions' %}" class="btn btn-primary mt-3">Start Interest Test</a>
+  <div class="row g-4 justify-content-center">
+    <div class="col-md-5">
+      <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="kpi-icon mb-3" style="background: rgba(99, 102, 241, 0.16); color: #818cf8;">
+            <i class="fas fa-compass"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Find Your Domain of Interest</h4>
+          <p class="text-muted mb-4">
+            Answer 25 balanced preference questions to get your top 3 recommended domains ranked by affinity and ML modeling.
+          </p>
+        </div>
+        <a href="{% url 'interest_questions' %}" class="btn btn-brand w-100">
+          Start Interest Quiz →
+        </a>
       </div>
     </div>
 
-    <!-- Domain-specific test box -->
-    <div class="col-md-5 mb-4">
-      <div class="card shadow-sm p-4 h-100">
-        <h4 class="mb-3">Test a Domain You Already Have in Mind</h4>
-        <p>Already have a domain in mind? Take a test to measure your knowledge in that specific area.</p>
-        <a href="{% url 'domain_list' %}" class="btn btn-success mt-3">Select a Domain</a>
+    <div class="col-md-5">
+      <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="kpi-icon mb-3" style="background: rgba(16, 185, 129, 0.16); color: #34d399;">
+            <i class="fas fa-brain"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Test a Specific Domain</h4>
+          <p class="text-muted mb-4">
+            Already have a target track? Take up to 50 randomized technical MCQs with detailed explanations and unlock your tailored roadmap.
+          </p>
+        </div>
+        <a href="{% url 'domain_list' %}" class="btn btn-success w-100 rounded-3 py-2 fw-semibold">
+          Select a Domain →
+        </a>
       </div>
     </div>
-
   </div>
 </div>
 {% endblock %}

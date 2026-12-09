@@ -3,133 +3,77 @@
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <title>Career Counseling</title>
-
-    <!-- Bootstrap & FontAwesome -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-    <!-- Custom Styles -->
-    <style>
-        :root {
-            --light-bg: #e7f1fc;
-            --dark-bg: #0f0f0f;
-            --light-text: #1a1a1a;
-            --dark-text: #eaeaea;
-        }
-
-        [data-theme="light"] {
-            --bg: var(--light-bg);
-            --text: var(--light-text);
-        }
-
-        [data-theme="dark"] {
-            --bg: var(--dark-bg);
-            --text: var(--dark-text);
-        }
-
-        html, body {
-            height: 100%;
-            margin: 0;
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-attachment: fixed;
-            color: var(--text);
-            transition: all 0.3s ease;
-        }
-
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: -250px;
-            width: 250px;
-            height: 100%;
-            background: #1e1e1e;
-            padding-top: 60px;
-            transition: left 0.3s ease;
-            z-index: 1050;
-        }
-
-        .sidebar.active {
-            left: 0;
-        }
-
-        .main-content {
-            transition: margin-left 0.3s ease;
-            padding: 1rem;
-        }
-
-        .main-content.sidebar-active {
-            margin-left: 250px;
-        }
-
-        #menuToggle, #themeToggle {
-            position: fixed;
-            top: 1rem;
-            font-size: 1.5rem;
-            cursor: pointer;
-            z-index: 1100;
-            color: var(--text);
-        }
-
-        #menuToggle { left: 1rem; }
-        #themeToggle { right: 1rem; }
-
-        header.header-logo {
-            margin-top: 3rem;
-        }
-    </style>
-     {% block extra_css %}{% endblock %}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Career Counseling Platform{% endblock %}</title>
+    <link rel="icon" href="{% static 'favicon.ico' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    {% include "sidebar.html" %}
 
-<!-- Sidebar toggle icons -->
-<i class="fas fa-bars" id="menuToggle"></i>
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="topbar-btn d-lg-none" id="menuToggle" aria-label="Toggle navigation">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="d-none d-sm-block">
+                    <span class="fw-semibold">{% block page_heading %}Career Counseling Platform{% endblock %}</span>
+                </div>
+            </div>
 
+            <div class="d-flex align-items-center gap-2">
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'chatbot_page' %}" class="btn btn-sm btn-outline-primary d-none d-md-inline-flex align-items-center gap-1 rounded-pill px-3">
+                    <i class="fas fa-robot"></i> Ask AI
+                </a>
+                {% endif %}
+                <button type="button" class="topbar-btn" id="themeToggle" title="Toggle Light/Dark Theme" aria-label="Toggle theme">
+                    <i id="themeIcon" class="fas fa-sun"></i>
+                </button>
+                {% if request.user.is_authenticated %}
+                <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none ms-1">
+                    <img src="{% if request.user.profile_picture %}{{ request.user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
+                         alt="{{ request.user.username }}"
+                         width="36" height="36"
+                         class="rounded-circle border"
+                         style="object-fit: cover;"
+                         onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+                    <span class="d-none d-md-inline small fw-semibold" style="color: var(--text-primary);">
+                        {{ request.user.full_name|default:request.user.username }}
+                    </span>
+                </a>
+                {% endif %}
+            </div>
+        </header>
 
-<!-- Sidebar -->
-{% include "sidebar.html" %}
+        <main class="main-content" id="mainContent">
+            {% if messages %}
+            <div class="mb-3">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show auto-dismiss-alert rounded-3" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
 
-<!-- Header -->
-<header class="header-logo py-3 text-center">
-    <h1 class="text-white">Career Counseling</h1>
-</header>
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
 
-<!-- Main Content -->
-<main class="main-content" id="mainContent">
-    {% block content %}{% endblock %}
-</main>
-
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/typed.js@2.0.12"></script>
-<script>
-    // Sidebar toggle
-    const menuToggle = document.getElementById('menuToggle');
-    const sidebar = document.getElementById('sidebar');
-    const mainContent = document.getElementById('mainContent');
-
-    if (menuToggle && sidebar && mainContent) {
-        menuToggle.addEventListener('click', () => {
-            sidebar.classList.toggle('active');
-            mainContent.classList.toggle('sidebar-active');
-        });
-    }
-</script>
-<script>
-    const bgImages = [
-        "{% static 'images/ChatGPT.png' %}",
-        "{% static 'images/ChatGPT1.png' %}",
-
-        
-    ];
-
-    const randomIndex = Math.floor(Math.random() * bgImages.length);
-    const selectedImage = bgImages[randomIndex];
-
-    document.body.style.backgroundImage = `url('${selectedImage}')`;
-</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

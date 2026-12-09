@@ -1,27 +1,29 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}AI Career Counselor | CareerPath AI{% endblock %}
+{% block page_heading %}AI Career Counselor{% endblock %}
+
 {% block extra_css %}
 <style>
 .container-chat {
     display: flex;
-    max-width: 1100px;
-    margin: 1.5rem auto;
-    height: 76vh;
-    border-radius: 12px;
+    height: calc(100vh - 150px);
+    min-height: 520px;
+    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-    background-color: #ffffff;
-    color: #212529;
+    box-shadow: var(--shadow-card);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
 }
 .chat-sidebar {
-    width: 260px;
-    border-right: 1px solid #dee2e6;
-    background-color: #f8f9fa;
+    width: 270px;
+    border-right: 1px solid var(--border-subtle);
+    background-color: var(--bg-elevated);
     padding: 15px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
     overflow-y: auto;
 }
 .session-list {
@@ -36,16 +38,19 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 9px 11px;
+    border-radius: 10px;
     cursor: pointer;
-    background: #ffffff;
-    border: 1px solid #e2e6ea;
-    font-size: 0.9rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.88rem;
+    color: var(--text-primary);
+    transition: border-color 0.16s ease;
 }
+.session-item:hover { border-color: var(--brand-primary); }
 .session-item.active {
-    background: #e7f1ff;
-    border-color: #0d6efd;
+    background: rgba(99, 102, 241, 0.18);
+    border-color: var(--brand-primary);
     font-weight: 600;
 }
 .session-title {
@@ -56,77 +61,107 @@
 }
 .chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .chat-header {
-    background-color: #0d6efd;
-    color: white;
+    background: linear-gradient(135deg, #312e81 0%, #1e3a8a 60%, #0e7490 100%);
+    color: #ffffff;
     padding: 14px 20px;
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
 }
 .chat-messages {
     flex: 1;
     padding: 20px;
     overflow-y: auto;
-    background-color: #f8f9fa;
+    background-color: var(--bg-canvas);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
 }
 .msg {
-    padding: 10px 15px;
+    padding: 12px 16px;
     border-radius: 16px;
-    max-width: 75%;
+    max-width: 78%;
     word-wrap: break-word;
-    line-height: 1.5;
+    line-height: 1.55;
+    animation: fadeSlideUp 0.2s ease;
 }
-.msg.user { background-color: #0d6efd; color: white; align-self: flex-end; }
-.msg.bot { background-color: #e9ecef; color: #212529; align-self: flex-start; }
+.msg.user {
+    background: var(--brand-gradient);
+    color: #ffffff;
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+}
+.msg.bot {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    align-self: flex-start;
+    border-bottom-left-radius: 4px;
+}
 .msg.bot p:last-child, .msg.bot ul:last-child, .msg.bot ol:last-child { margin-bottom: 0; }
 .msg.bot code {
-    background: rgba(0, 0, 0, 0.08);
+    background: rgba(99, 102, 241, 0.16);
     padding: 1px 5px;
     border-radius: 4px;
     font-size: 0.9em;
 }
+.msg.bot a { color: #38bdf8; }
+.chat-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 16px 0;
+    background: var(--bg-surface);
+}
 .chat-input {
     display: flex;
     padding: 12px 15px;
-    border-top: 1px solid #dee2e6;
-    background-color: #ffffff;
+    border-top: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface);
     gap: 10px;
 }
 .chat-input input {
     flex: 1;
-    padding: 10px 15px;
-    border-radius: 50px;
-    border: 1px solid #ced4da;
-    outline: none;
+    border-radius: 999px;
+    padding: 10px 18px;
 }
-.chat-input button { border-radius: 50px; padding: 10px 20px; }
+.chat-input button { border-radius: 999px; padding: 10px 22px; }
 
 @media (max-width: 768px) {
     .container-chat { flex-direction: column; height: 82vh; }
-    .chat-sidebar { width: 100%; max-height: 180px; border-right: none; border-bottom: 1px solid #dee2e6; }
+    .chat-sidebar { width: 100%; max-height: 170px; border-right: none; border-bottom: 1px solid var(--border-subtle); }
+    .msg { max-width: 90%; }
 }
 </style>
 {% endblock %}
 
 {% block content %}
 {% csrf_token %}
-<div class="container-chat">
+<div class="container-chat fade-in-up">
     <div class="chat-sidebar">
         <div class="d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Chats</h5>
-            <button class="btn btn-sm btn-primary" onclick="startNewChat()">+ New</button>
+            <h6 class="fw-bold mb-0">Conversations</h6>
+            <button class="btn btn-sm btn-brand" onclick="startNewChat()">+ New</button>
         </div>
         <div class="session-list" id="sessionList"></div>
     </div>
 
     <div class="chat-main">
-        <div class="chat-header" id="chatHeader">Career Counseling Chatbot</div>
+        <div class="chat-header">
+            <span id="chatHeader"><i class="fas fa-robot me-2"></i>Career Counseling Chatbot</span>
+            <span class="badge rounded-pill text-bg-light text-dark small">Gemini AI</span>
+        </div>
         <div class="chat-messages" id="chat"></div>
+        <div class="chat-prompts" id="starterPrompts">
+            <button type="button" class="filter-chip starter-chip">Compare AI &amp; ML vs Data Science</button>
+            <button type="button" class="filter-chip starter-chip">Beginner roadmap for Cloud Security</button>
+            <button type="button" class="filter-chip starter-chip">How to prepare for Web Developer interviews?</button>
+        </div>
         <div class="chat-input">
-            <input id="input" type="text" maxlength="2000" placeholder="Type your career question..." />
-            <button class="btn btn-primary" id="sendBtn" onclick="send()">Send</button>
+            <input id="input" type="text" class="form-control" maxlength="2000" placeholder="Ask about roadmaps, skills, interviews, or roles..." />
+            <button class="btn btn-brand" id="sendBtn" onclick="send()">Send</button>
         </div>
     </div>
 </div>
@@ -138,6 +173,7 @@ const input = document.getElementById("input");
 const chat = document.getElementById("chat");
 const sessionListEl = document.getElementById("sessionList");
 const chatHeader = document.getElementById("chatHeader");
+const sendBtn = document.getElementById("sendBtn");
 let activeSessionId = null;
 
 function getCsrfToken() {
@@ -224,13 +260,11 @@ function renderSafeMarkdown(container, rawText) {
 function addMessage(sender, text, scroll = true) {
     const div = document.createElement("div");
     div.className = "msg " + sender;
-    if (sender === "bot") {
-        renderSafeMarkdown(div, text);
-    } else {
-        div.innerText = text;
-    }
+    if (sender === "bot") renderSafeMarkdown(div, text);
+    else div.innerText = text;
     chat.appendChild(div);
     if (scroll) scrollToBottom();
+    return div;
 }
 
 async function loadSessions() {
@@ -274,7 +308,7 @@ async function loadMessages(sessionId = null) {
         if (!res.ok) return;
         const data = await res.json();
         activeSessionId = data.session_id || null;
-        chatHeader.textContent = data.title ? `Career Chatbot — ${data.title}` : "Career Counseling Chatbot";
+        chatHeader.innerHTML = `<i class="fas fa-robot me-2"></i>${data.title ? "Career Chatbot — " + data.title : "Career Counseling Chatbot"}`;
         chat.replaceChildren();
         (data.messages || []).forEach(msg => addMessage(msg.sender, msg.text, false));
         scrollToBottom();
@@ -292,7 +326,7 @@ async function startNewChat() {
     if (!res.ok) return;
     const data = await res.json();
     activeSessionId = data.session.id;
-    chatHeader.textContent = "Career Counseling Chatbot";
+    chatHeader.innerHTML = '<i class="fas fa-robot me-2"></i>Career Counseling Chatbot';
     chat.replaceChildren();
     loadSessions();
 }
@@ -312,12 +346,19 @@ async function deleteSession(sessionId) {
     }
 }
 
-async function send() {
-    const text = input.value.trim();
+async function send(overrideText = null) {
+    const text = (overrideText !== null ? overrideText : input.value).trim();
     if (!text) return;
 
     addMessage("user", text);
-    input.value = "";
+    if (overrideText === null) input.value = "";
+    sendBtn.disabled = true;
+
+    const typingBubble = document.createElement("div");
+    typingBubble.className = "msg bot text-muted small";
+    typingBubble.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Thinking...';
+    chat.appendChild(typingBubble);
+    scrollToBottom();
 
     try {
         const res = await fetch("/chatbot/chat/", {
@@ -328,25 +369,32 @@ async function send() {
             },
             body: JSON.stringify({ message: text, session_id: activeSessionId })
         });
+        typingBubble.remove();
         const data = await res.json();
         if (!res.ok) {
             addMessage("bot", data.error || "Unable to get a response right now.");
             return;
         }
         if (data.session_id) activeSessionId = data.session_id;
-        if (data.session_title) chatHeader.textContent = `Career Chatbot — ${data.session_title}`;
+        if (data.session_title) {
+            chatHeader.innerHTML = `<i class="fas fa-robot me-2"></i>Career Chatbot — ${data.session_title}`;
+        }
         addMessage("bot", data.reply);
         loadSessions();
-    } catch (err) {
+    } catch {
+        typingBubble.remove();
         addMessage("bot", "Oops! Something went wrong. Try again later.");
+    } finally {
+        sendBtn.disabled = false;
     }
 }
 
-function scrollToBottom() {
-    chat.scrollTop = chat.scrollHeight;
-}
+function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
 
 input.addEventListener("keypress", (e) => { if (e.key === "Enter") send(); });
+document.querySelectorAll(".starter-chip").forEach(chip => {
+    chip.addEventListener("click", () => send(chip.textContent));
+});
 loadMessages();
 </script>
 {% endblock %}

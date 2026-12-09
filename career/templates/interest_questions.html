@@ -1,238 +1,243 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
-  <meta charset="UTF-8">
-  <title>Interest Test</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <style>
-    body {
-      background: #f0f2f5;
-      padding: 30px;
-    }
+{% block title %}Interest Assessment | CareerPath AI{% endblock %}
+{% block page_heading %}Interest Assessment{% endblock %}
 
-    .question-box {
-      display: none;
-    }
+{% block extra_css %}
+<style>
+  .question-box { display: none; }
+  .question-box.active { display: block; animation: fadeSlideUp 0.25s ease; }
 
-    .question-box.active {
-      display: block;
-    }
+  .option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.7rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-weight: 500;
+    transition: all 0.18s ease;
+  }
+  .option-btn:hover {
+    border-color: var(--brand-primary);
+    background: rgba(99, 102, 241, 0.12);
+  }
+  .option-btn.selected-option {
+    background: var(--brand-gradient) !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+  }
 
-    .option-btn {
-      width: 100%;
-      margin-bottom: 10px;
-    }
+  .q-nav-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.15s ease;
+  }
+  .q-nav-btn.active { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35); }
+  .q-nav-btn.selected { background: var(--brand-primary); color: #ffffff; border-color: transparent; }
+  .q-nav-btn.marked { border-color: var(--warning); color: var(--warning); }
+</style>
+{% endblock %}
 
-    .option-btn.selected-option {
-      background-color: #6610f2 !important;
-      color: white !important;
-      border-color: #4b0ecf !important;
-    }
-
-    .q-nav-btn {
-      width: 40px;
-      height: 40px;
-      margin: 5px;
-      border-radius: 50%;
-      border: 2px solid #ced4da;
-      text-align: center;
-      line-height: 36px;
-      cursor: pointer;
-      background-color: white;
-      font-weight: bold;
-    }
-
-    .q-nav-btn.active {
-      border-color: #0d6efd;
-    }
-
-    .q-nav-btn.selected {
-      background-color: #6610f2;
-      color: white;
-      border-color: #4b0ecf;
-    }
-
-    .q-nav-btn.marked {
-      border-color: #ffc107;
-    }
-  </style>
-</head>
-
-<body>
-
-  <div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <h2 class="mb-0">Interest-Based Test</h2>
-      {% if has_previous_result %}
-      <a href="{% url 'interest_result' %}" class="btn btn-outline-primary btn-sm">View Previous Result</a>
-      {% endif %}
+{% block content %}
+<div class="fade-in-up">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h2 class="fw-bold mb-1">Interest-Based Assessment</h2>
+      <p class="text-muted small mb-0">Choose the option that excites you most. Use Left/Right arrow keys to navigate.</p>
     </div>
+    {% if has_previous_result %}
+    <a href="{% url 'interest_result' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">View Previous Result</a>
+    {% endif %}
+  </div>
 
-    <div class="row">
-      <div class="col-md-8">
-        <div class="mb-3">
-          <progress id="progress" class="form-range w-100" value="0" max="100"></progress>
-        </div>
-
-        {% for question in questions %}
-        <div class="card mb-4 question-box" id="q{{ question.id }}">
-          <div class="card-body">
-            <h5><strong>Q{{ forloop.counter }}:</strong> {{ question.question_text }}</h5>
-            {% for option in question.options.all %}
-            <button class="btn btn-outline-secondary option-btn" 
-              data-qid="{{ question.id }}" 
-              data-label="{{ option.option_label }}" 
-              onclick="selectOption(this)"> 
-              {{ option.option_label }}.{{ option.option_text }} 
-            </button>
-            {% endfor %}
-
-            <div class="mt-3">
-              <button class="btn btn-warning me-2" onclick="markForReview({{ question.id }})">Mark for Review</button>
-              <button class="btn btn-primary" onclick="saveAndNext({{ question.id }})">Save & Next</button>
-            </div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
-
-      <div class="col-md-4">
-        <div class="card mb-3">
-          <div class="card-body">
-            <h5 class="card-title">Navigate</h5>
-            <div id="navigator">
-              {% for question in questions %}
-              <div class="q-nav-btn d-inline-block" id="nav{{ question.id }}"
-                onclick="goToQuestion({{ question.id }})">
-                {{ forloop.counter }}
-              </div>
-              {% endfor %}
-            </div>
-          </div>
-        </div>
-
-        <div class="text-center mt-4">
-          <button class="btn btn-success w-100" onclick="submitTest()">Submit Test</button>
-        </div>
-      </div>
+  <div class="card p-3 mb-4">
+    <div class="d-flex justify-content-between small mb-2">
+      <span class="fw-semibold" id="answeredCount">0 of {{ questions|length }} answered</span>
+      <span class="text-muted" id="progressPercent">0%</span>
+    </div>
+    <div class="progress" style="height: 8px;">
+      <div id="progressBar" class="progress-bar" style="width: 0%; background: var(--brand-gradient);"></div>
     </div>
   </div>
 
-  <script>
-    const totalQuestions = {{ questions|length }};
-    let currentQuestion = 1;
-    const answers = {};
-    const marked = new Set();
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% for question in questions %}
+      <div class="card p-4 question-box" id="q{{ question.id }}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge rounded-pill text-bg-primary">Question {{ forloop.counter }} / {{ questions|length }}</span>
+        </div>
+        <h5 class="fw-bold mb-4">{{ question.question_text }}</h5>
 
-    function showQuestion(id) {
-      for (let qDiv of document.querySelectorAll('.question-box')) {
-        qDiv.classList.remove('active');
-      }
-      for (let nav of document.querySelectorAll('.q-nav-btn')) {
-        nav.classList.remove('active');
-      }
-      document.getElementById('q' + id)?.classList.add('active');
-      document.getElementById('nav' + id)?.classList.add('active');
-      currentQuestion = id;
-      updateProgressBar();
+        {% for option in question.options.all %}
+        <button type="button"
+                class="option-btn"
+                data-qid="{{ question.id }}"
+                data-label="{{ option.option_label }}"
+                onclick="selectOption(this)">
+          <span class="fw-bold me-2">{{ option.option_label }}.</span> {{ option.option_text }}
+        </button>
+        {% endfor %}
+
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+          <button type="button" class="btn btn-outline-warning btn-sm rounded-3" onclick="markForReview({{ question.id }})">
+            <i class="fas fa-flag me-1"></i> Mark for Review
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" onclick="stepQuestion(-1)">← Previous</button>
+            <button type="button" class="btn btn-brand btn-sm" onclick="saveAndNext({{ question.id }})">Save &amp; Next →</button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card p-4 position-sticky" style="top: 84px;">
+        <h6 class="fw-bold mb-3">Question Navigator</h6>
+        <div class="d-flex flex-wrap gap-2 mb-4" id="navigator">
+          {% for question in questions %}
+          <div class="q-nav-btn" id="nav{{ question.id }}" onclick="goToQuestion({{ question.id }})">
+            {{ forloop.counter }}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-muted mb-4">
+          <span><span class="badge bg-primary">&nbsp;</span> Answered</span>
+          <span><span class="badge bg-warning">&nbsp;</span> Marked</span>
+        </div>
+        <button type="button" id="submitBtn" class="btn btn-success w-100 py-2 fw-semibold rounded-3" onclick="submitTest()">
+          Submit Assessment
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const totalQuestions = {{ questions|length }};
+  let currentQuestion = 1;
+  const answers = {};
+  const marked = new Set();
+
+  function showQuestion(id) {
+    document.querySelectorAll(".question-box").forEach(q => q.classList.remove("active"));
+    document.querySelectorAll(".q-nav-btn").forEach(nav => nav.classList.remove("active"));
+    document.getElementById("q" + id)?.classList.add("active");
+    document.getElementById("nav" + id)?.classList.add("active");
+    currentQuestion = id;
+    updateProgressBar();
+  }
+
+  function selectOption(btnEl) {
+    const qId = parseInt(btnEl.getAttribute("data-qid"), 10);
+    const option = btnEl.getAttribute("data-label");
+    answers[qId] = option;
+
+    document.querySelectorAll(`#q${qId} .option-btn`).forEach(btn => btn.classList.remove("selected-option"));
+    btnEl.classList.add("selected-option");
+
+    const navBtn = document.getElementById("nav" + qId);
+    navBtn.classList.remove("marked");
+    navBtn.classList.add("selected");
+    updateProgressBar();
+  }
+
+  function stepQuestion(delta) {
+    const qBoxes = Array.from(document.querySelectorAll(".question-box"));
+    const idx = qBoxes.findIndex(q => parseInt(q.id.replace("q", ""), 10) === currentQuestion);
+    const nextIdx = idx + delta;
+    if (nextIdx >= 0 && nextIdx < qBoxes.length) {
+      showQuestion(parseInt(qBoxes[nextIdx].id.replace("q", ""), 10));
     }
+  }
 
-    function selectOption(btnEl) {
-      const qId = parseInt(btnEl.getAttribute('data-qid'));
-      const option = btnEl.getAttribute('data-label');
-      answers[qId] = option;
-
-      const allBtns = document.querySelectorAll(`#q${qId} .option-btn`);
-      allBtns.forEach(btn => btn.classList.remove('selected-option'));
-      btnEl.classList.add('selected-option');
-
-      const navBtn = document.getElementById('nav' + qId);
-      navBtn.classList.remove('marked');
-      navBtn.classList.add('selected');
-
-      updateProgressBar();
-      // ❌ Removed per-question saveAnswer call
+  function saveAndNext(qId) {
+    const qBoxes = Array.from(document.querySelectorAll(".question-box"));
+    const idx = qBoxes.findIndex(q => parseInt(q.id.replace("q", ""), 10) === qId);
+    if (idx < qBoxes.length - 1) {
+      showQuestion(parseInt(qBoxes[idx + 1].id.replace("q", ""), 10));
     }
+  }
 
-    function saveAndNext(qId) {
-      // Find next question in DOM
-      const qBoxes = Array.from(document.querySelectorAll('.question-box'));
-      const idx = qBoxes.findIndex(q => parseInt(q.id.replace('q','')) === qId);
-      if (idx < qBoxes.length - 1) {
-        const nextId = parseInt(qBoxes[idx + 1].id.replace('q',''));
-        showQuestion(nextId);
-      }
+  function markForReview(qId) {
+    if (!answers[qId]) {
+      marked.add(qId);
+      document.getElementById("nav" + qId).classList.add("marked");
     }
+  }
 
-    function markForReview(qId) {
-      if (!answers[qId]) {
-        marked.add(qId);
-        document.getElementById('nav' + qId).classList.add('marked');
-      }
-    }
+  function goToQuestion(qId) { showQuestion(qId); }
 
-    function goToQuestion(qId) {
-      showQuestion(qId);
-    }
-function submitTest() {
-  const unanswered = totalQuestions - Object.keys(answers).length;
-  if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
+  function submitTest() {
+    const unanswered = totalQuestions - Object.keys(answers).length;
+    if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
 
-  fetch("{% url 'submit_interest_test' %}", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": getCookie("csrftoken")
-    },
-    body: JSON.stringify({ answers })
-  })
-    .then(res => res.json())
-    .then(data => {
-      if (data.status === "success") {
-        window.location.href = data.redirect_url || "/interest-result/";
-      } else {
-        alert("Submission failed: " + (data.message || "Unknown error"));
-      }
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing...';
+
+    fetch("{% url 'submit_interest_test' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken")
+      },
+      body: JSON.stringify({ answers })
     })
-    .catch(err => {
-      console.error(err);
-      alert("Error submitting test.");
-    });
-}
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === "success") {
+          window.location.href = data.redirect_url || "/interest-result/";
+        } else {
+          alert("Submission failed: " + (data.message || "Unknown error"));
+          btn.disabled = false;
+          btn.textContent = "Submit Assessment";
+        }
+      })
+      .catch(() => {
+        alert("Error submitting test.");
+        btn.disabled = false;
+        btn.textContent = "Submit Assessment";
+      });
+  }
 
+  function updateProgressBar() {
+    const answered = Object.keys(answers).length;
+    const pct = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
+    document.getElementById("progressBar").style.width = `${pct}%`;
+    document.getElementById("answeredCount").textContent = `${answered} of ${totalQuestions} answered`;
+    document.getElementById("progressPercent").textContent = `${pct}%`;
+  }
 
-    function updateProgressBar() {
-      const answered = Object.keys(answers).length;
-      document.getElementById('progress').value = (answered / totalQuestions) * 100;
-    }
+  function getCookie(name) {
+    const val = document.cookie.split("; ").find(r => r.startsWith(name + "="))?.split("=")[1];
+    return val ? decodeURIComponent(val) : null;
+  }
 
-    function getCookie(name) {
-      const cookieValue = document.cookie
-        .split("; ")
-        .find(row => row.startsWith(name + "="))
-        ?.split("=")[1];
-      return cookieValue ? decodeURIComponent(cookieValue) : null;
-    }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") stepQuestion(1);
+    else if (e.key === "ArrowLeft") stepQuestion(-1);
+  });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight") {
-        const qBoxes = Array.from(document.querySelectorAll('.question-box'));
-        const idx = qBoxes.findIndex(q => parseInt(q.id.replace('q','')) === currentQuestion);
-        if (idx < qBoxes.length - 1) showQuestion(parseInt(qBoxes[idx + 1].id.replace('q','')));
-      } else if (e.key === "ArrowLeft") {
-        const qBoxes = Array.from(document.querySelectorAll('.question-box'));
-        const idx = qBoxes.findIndex(q => parseInt(q.id.replace('q','')) === currentQuestion);
-        if (idx > 0) showQuestion(parseInt(qBoxes[idx - 1].id.replace('q','')));
-      }
-    });
-
-    window.onload = () => {
-      // Show first question
-      const firstQ = document.querySelector('.question-box');
-      if (firstQ) showQuestion(parseInt(firstQ.id.replace('q','')));
-    }
-  </script>
-</body>
-
-</html>
+  document.addEventListener("DOMContentLoaded", () => {
+    const firstQ = document.querySelector(".question-box");
+    if (firstQ) showQuestion(parseInt(firstQ.id.replace("q", ""), 10));
+  });
+</script>
+{% endblock %}

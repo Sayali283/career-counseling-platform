@@ -191,7 +191,117 @@ def terms_view(request):
 # -------------------------
 @login_required
 def dashboard_view(request):
-    return render(request, "dashboard.html")
+    from chatbot.models import ChatSession
+    from resume_builder.models import Resume
+
+    user = request.user
+    progress, _ = Progress.objects.get_or_create(user=user)
+    done_count = sum(
+        [
+            progress.profile_complete,
+            progress.test_complete,
+            progress.roadmap_complete,
+            progress.courses_complete,
+            progress.domain_complete,
+        ]
+    )
+    progress_pct = round((done_count / 5) * 100)
+
+    latest_interest = InterestResult.objects.filter(user=user).order_by("-timestamp").first()
+    recommended_domains = []
+    if latest_interest and latest_interest.recommended_domains:
+        ids = [int(x) for x in latest_interest.recommended_domains]
+        by_id = {d.DomainID: d for d in Domain.objects.filter(DomainID__in=ids)}
+        recommended_domains = [by_id[i] for i in ids if i in by_id]
+        _attach_domain_icons(recommended_domains)
+
+    recent_tests = list(
+        DomainTestResult.objects.filter(user=user)
+        .select_related("domain")
+        .order_by("-submitted_at")[:4]
+    )
+
+    saved_roadmaps = list(
+        Roadmap.objects.filter(user=user).select_related("domain").order_by("-generated_at")[:4]
+    )
+    for rm in saved_roadmaps:
+        lvl = "beginner" if rm.level == "begining" else rm.level
+        total_ms = RoadmapMilestone.objects.filter(domain=rm.domain, level=lvl).count()
+        done_ms = RoadmapStepProgress.objects.filter(
+            user=user, milestone__domain=rm.domain, milestone__level=lvl
+        ).count()
+        rm.total_steps = total_ms
+        rm.completed_steps = done_ms
+        rm.pct = round((done_ms / total_ms) * 100) if total_ms else 0
+
+    resume_count = Resume.objects.filter(user=user).count()
+    chat_count = ChatSession.objects.filter(user=user).count()
+
+    if not progress.profile_complete:
+        next_step = {
+            "title": "Complete Your Academic Profile",
+            "desc": "Add your academic scores, graduation stream, and resume to unlock accurate expert-level roadmaps.",
+            "url_name": "profile",
+            "cta": "Update Profile",
+            "icon": "fas fa-user-check",
+        }
+    elif not progress.test_complete:
+        next_step = {
+            "title": "Discover Your Best-Fit Domains",
+            "desc": "Take the 25-question interest quiz to uncover your top 3 recommended career paths.",
+            "url_name": "interest_questions",
+            "cta": "Start Interest Quiz",
+            "icon": "fas fa-compass",
+        }
+    elif not progress.domain_complete:
+        next_step = {
+            "title": "Validate Your Technical Skills",
+            "desc": "Test your knowledge in a domain and unlock a personalized Beginner, Intermediate, or Expert roadmap.",
+            "url_name": "domain_list",
+            "cta": "Choose Domain Test",
+            "icon": "fas fa-brain",
+        }
+    elif not progress.roadmap_complete:
+        next_step = {
+            "title": "Generate Your Career Roadmap",
+            "desc": "Turn your domain score into an actionable step-by-step milestone tracker.",
+            "url_name": "domain_result_history",
+            "cta": "View Test Results",
+            "icon": "fas fa-map-signs",
+        }
+    elif resume_count == 0:
+        next_step = {
+            "title": "Build Your ATS Resume",
+            "desc": "Create a tailored resume and export a clean, selectable-text ATS PDF.",
+            "url_name": "resume_builder:resume_create",
+            "cta": "Create Resume",
+            "icon": "fas fa-file-alt",
+        }
+    else:
+        next_step = {
+            "title": "Explore Personalized Jobs & AI Advice",
+            "desc": "Search matching roles and practice interview preparation with the AI Career Counselor.",
+            "url_name": "jobs_page",
+            "cta": "Browse Jobs",
+            "icon": "fas fa-briefcase",
+        }
+
+    return render(
+        request,
+        "dashboard.html",
+        {
+            "progress": progress,
+            "done_count": done_count,
+            "progress_pct": progress_pct,
+            "recommended_domains": recommended_domains,
+            "recent_tests": recent_tests,
+            "saved_roadmaps": saved_roadmaps,
+            "resume_count": resume_count,
+            "chat_count": chat_count,
+            "tests_taken_count": DomainTestResult.objects.filter(user=user).count(),
+            "next_step": next_step,
+        },
+    )
 
 
 @login_required

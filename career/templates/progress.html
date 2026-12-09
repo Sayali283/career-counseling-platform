@@ -1,116 +1,127 @@
 {% extends "base.html" %}
 
+{% block title %}Journey Progress | CareerPath AI{% endblock %}
+{% block page_heading %}Progress Tracker{% endblock %}
+
 {% block content %}
-<div style="max-width: 600px; margin: auto; padding: 2rem;">
-  <h2 class="text-center mb-4">🧭 Track Your Progress</h2>
+<div class="fade-in-up mx-auto" style="max-width: 720px;">
+  <div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <div>
+        <h3 class="fw-bold mb-1">Career Readiness Progress</h3>
+        <p class="text-muted small mb-0">Complete these 5 core milestones to get job-ready.</p>
+      </div>
+      <div class="text-end">
+        <span class="fs-3 fw-bold">{{ done_count }}/5</span>
+        <div class="small text-muted">Tasks Done</div>
+      </div>
+    </div>
+    <div class="progress mt-2" style="height: 12px;">
+      <div class="progress-bar" role="progressbar"
+           style="width: {% widthratio done_count 5 100 %}%; background: var(--brand-gradient);"></div>
+    </div>
+  </div>
 
-  <ul id="checklist" style="list-style: none; padding: 0; font-size: 1.1rem;">
-    <li class="mb-3" data-task="profile">
-      <strong>Profile</strong> — <a href="{% url 'profile' %}">Go to Profile</a>
-      {% if progress.profile_complete %}
-        <span class="badge bg-success float-end">✔ Done</span>
-      {% else %}
-        <button class="btn btn-sm btn-success float-end mark-done" data-task="profile">Mark as Done</button>
-      {% endif %}
-    </li>
+  <div class="card p-4">
+    <div class="d-flex flex-column gap-3" id="checklist">
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-bold">1. Complete Academic Profile</div>
+          <a href="{% url 'profile' %}" class="small text-decoration-none">Go to Profile →</a>
+        </div>
+        {% if progress.profile_complete %}
+          <span class="badge text-bg-success px-3 py-2">✔ Done</span>
+        {% else %}
+          <button class="btn btn-sm btn-outline-success mark-done" data-task="profile">Mark as Done</button>
+        {% endif %}
+      </div>
 
-    <li class="mb-3" data-task="test">
-      <strong>Interest Test</strong> — <a href="{% url 'interest_questions' %}">Take Test</a>
-      {% if progress.test_complete %}
-        <span class="badge bg-success float-end">✔ Done</span>
-      {% else %}
-        <button class="btn btn-sm btn-success float-end mark-done" data-task="test">Mark as Done</button>
-      {% endif %}
-    </li>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-bold">2. Take Interest Assessment</div>
+          <a href="{% url 'interest_questions' %}" class="small text-decoration-none">Take Quiz →</a>
+        </div>
+        {% if progress.test_complete %}
+          <span class="badge text-bg-success px-3 py-2">✔ Done</span>
+        {% else %}
+          <button class="btn btn-sm btn-outline-success mark-done" data-task="test">Mark as Done</button>
+        {% endif %}
+      </div>
 
-    <li class="mb-3" data-task="roadmap">
-      <strong>Roadmap</strong> — <a href="{% url 'roadmap' %}">View Roadmap</a>
-      {% if progress.roadmap_complete %}
-        <span class="badge bg-success float-end">✔ Done</span>
-      {% else %}
-        <button class="btn btn-sm btn-success float-end mark-done" data-task="roadmap">Mark as Done</button>
-      {% endif %}
-    </li>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-bold">3. Complete Domain Skill Test</div>
+          <a href="{% url 'domain_result_history' %}" class="small text-decoration-none">View History →</a>
+        </div>
+        {% if progress.domain_complete %}
+          <span class="badge text-bg-success px-3 py-2">✔ Done</span>
+        {% else %}
+          <button class="btn btn-sm btn-outline-success mark-done" data-task="domain">Mark as Done</button>
+        {% endif %}
+      </div>
 
-    <li class="mb-3" data-task="courses">
-      <strong>Courses</strong> — <a href="{% url 'courses' %}">Browse Courses</a>
-      {% if progress.courses_complete %}
-        <span class="badge bg-success float-end">✔ Done</span>
-      {% else %}
-        <button class="btn btn-sm btn-success float-end mark-done" data-task="courses">Mark as Done</button>
-      {% endif %}
-    </li>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-bold">4. Generate Learning Roadmap</div>
+          <a href="{% url 'roadmap' %}" class="small text-decoration-none">View Roadmap →</a>
+        </div>
+        {% if progress.roadmap_complete %}
+          <span class="badge text-bg-success px-3 py-2">✔ Done</span>
+        {% else %}
+          <button class="btn btn-sm btn-outline-success mark-done" data-task="roadmap">Mark as Done</button>
+        {% endif %}
+      </div>
 
-    <li class="mb-3">
-      <strong>Give Domain Test</strong> — <a href="{% url 'domain_result_history' %}">View History</a>
-      {% if progress.domain_complete %}
-        <span class="badge bg-success float-end">✔ Done</span>
-      {% else %}
-        <span class="badge bg-secondary float-end">❌ Not Done</span>
-      {% endif %}
-    </li>
-  </ul>
+      <div class="d-flex justify-content-between align-items-center p-3 rounded-3" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
+        <div>
+          <div class="fw-bold">5. Explore Recommended Courses</div>
+          <a href="{% url 'courses' %}" class="small text-decoration-none">Browse Courses →</a>
+        </div>
+        {% if progress.courses_complete %}
+          <span class="badge text-bg-success px-3 py-2">✔ Done</span>
+        {% else %}
+          <button class="btn btn-sm btn-outline-success mark-done" data-task="courses">Mark as Done</button>
+        {% endif %}
+      </div>
+    </div>
 
-  <!-- Progress bar -->
-  {% comment %} Calculate done count directly in view instead {% endcomment %}
-  <progress id="progressBar" value="{{ done_count }}" max="5" style="width: 100%; height: 20px;"></progress>
-  <p class="text-center mt-2">{{ done_count }}/5 tasks done</p>
+    <div class="text-end mt-4">
+      <button class="btn btn-outline-danger btn-sm" id="resetProgress">
+        <i class="fas fa-undo me-1"></i> Reset Progress
+      </button>
+    </div>
+  </div>
 </div>
+{% endblock %}
 
-<div class="text-center mt-4">
-  <button class="btn btn-outline-danger btn-sm" id="resetProgress">Reset Progress</button>
-</div>
-
-
+{% block extra_js %}
 <script>
   function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-      const cookies = document.cookie.split(';');
-      for (let cookie of cookies) {
-        cookie = cookie.trim();
-        if (cookie.startsWith(name + '=')) {
-          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-          break;
-        }
-      }
-    }
-    return cookieValue;
+    const val = document.cookie.split("; ").find(r => r.startsWith(name + "="))?.split("=")[1];
+    return val ? decodeURIComponent(val) : null;
   }
 
   document.querySelectorAll(".mark-done").forEach(button => {
     button.addEventListener("click", () => {
       const task = button.getAttribute("data-task");
-
       fetch("{% url 'update_progress' %}", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": getCookie("csrftoken")
         },
-        body: JSON.stringify({ task: task })
-      }).then(res => {
-        if (res.ok) {
-          location.reload();
-        }
-      });
+        body: JSON.stringify({ task })
+      }).then(res => { if (res.ok) location.reload(); });
     });
   });
 
-document.getElementById("resetProgress").addEventListener("click", () => {
-  if (confirm("Are you sure you want to reset all your progress?")) {
-    fetch("{% url 'reset_progress' %}", {
-      method: "POST",
-      headers: {
-        "X-CSRFToken": getCookie("csrftoken")
-      }
-    }).then(res => {
-      if (res.ok) {
-        location.reload();
-      }
-    });
-  }
-});
-
+  document.getElementById("resetProgress").addEventListener("click", () => {
+    if (confirm("Are you sure you want to reset all your progress?")) {
+      fetch("{% url 'reset_progress' %}", {
+        method: "POST",
+        headers: { "X-CSRFToken": getCookie("csrftoken") }
+      }).then(res => { if (res.ok) location.reload(); });
+    }
+  });
 </script>
 {% endblock %}
