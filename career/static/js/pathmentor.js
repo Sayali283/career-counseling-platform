@@ -79,7 +79,11 @@
     const items = Array.from(nav.querySelectorAll("a[data-nav], button[data-nav]"));
     let idx = items.findIndex((el) => el.getAttribute("aria-current") === "page");
     if (idx < 0) idx = 0;
+    ind.style.transition = "none";
     ind.style.transform = `translateY(${idx * 48}px)`;
+    requestAnimationFrame(() => {
+      ind.style.transition = "";
+    });
   }
 
   function initDashFx() {
@@ -140,6 +144,60 @@
     moveNavInd();
     window.pmInitSegs(document);
     initDashFx();
+
+    const menuBtn = document.getElementById("menuBtn");
+    const backdrop = document.getElementById("sideBackdrop");
+    const sideNavLinks = document.querySelectorAll("#side .nav a");
+
+    function closeMobileDrawer() {
+      document.body.classList.remove("side-open");
+      if (backdrop) backdrop.classList.remove("show");
+      if (menuBtn && window.innerWidth <= 820) {
+        menuBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function syncMenuAria() {
+      if (!menuBtn) return;
+      if (window.innerWidth <= 820) {
+        menuBtn.setAttribute("aria-expanded", String(document.body.classList.contains("side-open")));
+      } else {
+        closeMobileDrawer();
+        menuBtn.setAttribute("aria-expanded", String(!document.documentElement.classList.contains("pm-side-collapsed")));
+      }
+    }
+    syncMenuAria();
+
+    if (menuBtn) {
+      menuBtn.addEventListener("click", () => {
+        if (window.innerWidth <= 820) {
+          const opening = !document.body.classList.contains("side-open");
+          document.body.classList.toggle("side-open", opening);
+          if (backdrop) backdrop.classList.toggle("show", opening);
+          menuBtn.setAttribute("aria-expanded", String(opening));
+        } else {
+          const collapsed = document.documentElement.classList.toggle("pm-side-collapsed");
+          try {
+            localStorage.setItem("pm-side", collapsed ? "closed" : "open");
+          } catch (e) {}
+          menuBtn.setAttribute("aria-expanded", String(!collapsed));
+          setTimeout(() => document.querySelectorAll(".seg").forEach((s) => window.pmPlacePill(s)), 300);
+        }
+      });
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener("click", closeMobileDrawer);
+    }
+    sideNavLinks.forEach((link) => {
+      link.addEventListener("click", () => {
+        if (window.innerWidth <= 820) closeMobileDrawer();
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMobileDrawer();
+    });
+    window.addEventListener("resize", syncMenuAria);
 
     const searchInput = document.getElementById("q");
     if (searchInput) {

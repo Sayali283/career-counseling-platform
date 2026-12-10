@@ -1,22 +1,4 @@
-<aside class="side">
-  <a href="{% url 'dashboard' %}" class="brand">
-    <svg viewBox="0 0 512 512" aria-hidden="true">
-      <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa6b8"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
-        <clipPath id="lc"><rect width="512" height="512" rx="112"/></clipPath>
-      </defs>
-      <rect width="512" height="512" rx="112" fill="url(#lg)"/>
-      <g clip-path="url(#lc)">
-        <path d="M70 512L256 150L442 512Z" fill="#fff"/>
-        <path d="M256 150L442 512H330L256 340Z" fill="#cfe7ee"/>
-        <path d="M256 512C180 455 330 440 262 385C215 345 300 320 256 262" fill="none" stroke="#8fd14f" stroke-width="34" stroke-linecap="round"/>
-      </g>
-      <path d="M256 262V108" stroke="#f2b632" stroke-width="16" stroke-linecap="round"/>
-      <path d="M262 108L340 132L262 160Z" fill="#f2b632"/>
-    </svg>
-    Path Mentor
-  </a>
-
+<aside class="side" id="side" aria-label="Sidebar navigation">
   <nav class="nav" id="nav" aria-label="Main">
     <div class="nav-ind" id="navInd"></div>
     <a href="{% url 'dashboard' %}" data-nav="dashboard"{% if pm_nav_section == 'dashboard' %} aria-current="page"{% endif %}>
