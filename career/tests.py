@@ -589,3 +589,62 @@ class RuntimeHardeningTests(TestCase):
         self.assertEqual(my["ENGINE"], "django.db.backends.mysql")
         self.assertEqual(my["NAME"], "careerdb")
         self.assertEqual(my["OPTIONS"], {"charset": "utf8mb4"})
+
+    def test_google_oauth_populates_full_name_and_auto_connects_verified_email(self):
+        from allauth.core.context import request_context
+        from allauth.socialaccount.adapter import get_adapter
+        from allauth.socialaccount.helpers import complete_social_login
+        from django.contrib.auth.models import AnonymousUser
+        from django.contrib.messages.middleware import MessageMiddleware
+        from django.contrib.sessions.middleware import SessionMiddleware
+        from django.test import RequestFactory
+
+        def make_req():
+            req = RequestFactory().get("/accounts/google/login/callback/")
+            req.user = AnonymousUser()
+            SessionMiddleware(lambda r: None).process_request(req)
+            MessageMiddleware(lambda r: None).process_request(req)
+            return req
+
+        req1 = make_req()
+        with request_context(req1):
+            provider = get_adapter().get_provider(req1, "google")
+            sl_new = provider.sociallogin_from_response(
+                req1,
+                {
+                    "id": "google-new-1",
+                    "email": "freshgoogleuser@gmail.com",
+                    "verified_email": True,
+                    "name": "Fresh Google User",
+                    "given_name": "Fresh",
+                    "family_name": "User",
+                },
+            )
+            res_new = complete_social_login(req1, sl_new)
+        self.assertEqual(res_new.status_code, 302)
+        self.assertEqual(res_new["Location"], reverse("dashboard"))
+        created = CustomUser.objects.get(email="freshgoogleuser@gmail.com")
+        self.assertEqual(created.full_name, "Fresh Google User")
+
+        existing = CustomUser.objects.create_user(
+            username="existinggoogle",
+            email="existinggoogle@gmail.com",
+            password="StrongPassword!123",
+            full_name="Existing Google",
+        )
+        req2 = make_req()
+        with request_context(req2):
+            provider2 = get_adapter().get_provider(req2, "google")
+            sl_dup = provider2.sociallogin_from_response(
+                req2,
+                {
+                    "id": "google-dup-2",
+                    "email": "existinggoogle@gmail.com",
+                    "verified_email": True,
+                    "name": "Existing Google",
+                },
+            )
+            res_dup = complete_social_login(req2, sl_dup)
+        self.assertEqual(res_dup.status_code, 302)
+        self.assertEqual(res_dup["Location"], reverse("dashboard"))
+        self.assertTrue(existing.socialaccount_set.filter(provider="google").exists())
