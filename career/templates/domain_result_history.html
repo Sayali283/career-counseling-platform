@@ -1,60 +1,42 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Test History | CareerPath AI{% endblock %}
-{% block page_heading %}Domain Assessment History{% endblock %}
+{% block title %}Test History | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div>
-      <h2 class="fw-bold mb-1">Your Domain Test History</h2>
-      <p class="text-muted mb-0">Track every attempt over time and generate a tailored roadmap from any result.</p>
-    </div>
-    <a href="{% url 'domain_list' %}" class="btn btn-brand">
-      <i class="fas fa-plus me-1"></i> Take Another Test
-    </a>
+<div class="head">
+  <div>
+    <h1>Your Domain Test History</h1>
+    <p>Track every attempt over time and generate a tailored roadmap from any result.</p>
   </div>
-
-  {% if results %}
-  <div class="row g-3">
-    {% for result in results %}
-    <div class="col-md-6 col-xl-4">
-      <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-        <div>
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <h5 class="fw-bold mb-0">{{ result.domain.DomainName }}</h5>
-            <span class="badge {% if result.score >= 60 %}text-bg-success{% elif result.score >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %} fs-6">
-              {{ result.score }}%
-            </span>
-          </div>
-          <div class="progress mb-3" style="height: 7px;">
-            <div class="progress-bar {% if result.score >= 60 %}bg-success{% elif result.score >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
-                 style="width: {{ result.score }}%;"></div>
-          </div>
-          <p class="small text-muted mb-3">
-            <i class="far fa-clock me-1"></i>{{ result.submitted_at|date:"M d, Y, g:i a" }}
-          </p>
-        </div>
-
-        <div class="d-flex gap-2">
-          <a href="{% url 'generate_roadmap' domain_id=result.domain.DomainID %}" class="btn btn-brand btn-sm flex-grow-1">
-            Open Roadmap
-          </a>
-          <a href="{% url 'start_test' result.domain.DomainID %}" class="btn btn-outline-primary btn-sm">
-            Retake
-          </a>
-        </div>
-      </div>
-    </div>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="card p-5 text-center">
-    <h5 class="fw-bold mb-2">No domain assessments yet</h5>
-    <p class="text-muted mb-3">Complete a domain skill test to track scores and unlock your learning roadmap.</p>
-    <a href="{% url 'domain_list' %}" class="btn btn-brand mx-auto">Browse Domains</a>
-  </div>
-  {% endif %}
+  <a href="{% url 'domain_list' %}" class="btn sm">Take Another Test</a>
 </div>
+
+{% if results %}
+<div class="grid g3">
+  {% for result in results %}
+  <div class="card lift" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <h3 style="font-size:17px;">{{ result.domain.DomainName }}</h3>
+        <span class="chip {% if result.score >= 60 %}ok{% elif result.score >= 40 %}warn{% else %}bad{% endif %}">{{ result.score }}%</span>
+      </div>
+      <div class="bar" style="margin-bottom:10px;"><i style="width:{{ result.score }}%;"></i></div>
+      <p style="font-size:13px;color:var(--ink-2);">{{ result.submitted_at|date:"M d, Y, g:i a" }}</p>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <a href="{% url 'generate_roadmap' domain_id=result.domain.DomainID %}" class="btn sm" style="flex:1;">Open Roadmap</a>
+      <a href="{% url 'start_test' result.domain.DomainID %}" class="btn ghost sm">Retake</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:42px 24px;">
+  <h2 style="font-size:20px;margin-bottom:8px;">No domain assessments yet</h2>
+  <p style="color:var(--ink-2);margin-bottom:20px;">Complete a domain skill test to track scores and unlock your learning roadmap.</p>
+  <a href="{% url 'domain_list' %}" class="btn">Browse Domains</a>
+</div>
+{% endif %}
 {% endblock %}

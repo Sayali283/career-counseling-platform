@@ -1,259 +1,148 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
+{% block title %}{{ resume.full_name }} - Resume | Path Mentor{% endblock %}
+
 {% block content %}
-<!-- Load the current resume template CSS -->
-<link id="resume-template-css" rel="stylesheet" href="{% static 'resume_builder/css/templates/' %}{{ resume.template|lower }}.css">
-
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center flex-wrap">
-        <h2>{{ resume.full_name }} - Resume</h2>
-        <div class="btn-group mt-2">
-            <a href="{% url 'resume_builder:resume_list' %}" class="btn btn-secondary">Back to List</a>
-            <a href="{% url 'resume_builder:resume_edit' resume.id %}" class="btn btn-primary">Edit Resume</a>
-            
-            <!-- Template Dropdown -->
-            <div class="dropdown">
-                <button class="btn btn-outline-info dropdown-toggle" type="button" id="templateDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                    🎨 Template: {{ resume.get_template_display }}
-                </button>
-
-                <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="templateDropdown" style="min-width: 320px;">
-                    <li class="dropdown-header">Change Resume Style</li>
-                    {% for key, tpl in template_config.items %}
-                    <li>
-                        <a class="dropdown-item template-option d-flex align-items-center {% if resume.template == key %}active{% endif %}"
-                           href="#"
-                           data-template="{{ key }}">
-                            <div class="template-preview-small {{ tpl.preview_class }} me-3"></div>
-                            <div>
-                                <div class="fw-bold">{{ tpl.icon }} {{ tpl.label }}</div>
-                                <small class="text-muted">{{ tpl.description }}</small>
-                            </div>
-                        </a>
-                    </li>
-                    {% endfor %}
-                    <li><hr class="dropdown-divider"></li>
-                    <li class="dropdown-header text-muted">
-                        <small>Tip: Use Alt+1 to Alt+{{ template_config|length }} for quick switching</small>
-                    </li>
-                </ul>
-            </div>
-
-            <!-- Download ATS PDF + Print -->
-            <a href="{% url 'resume_builder:resume_download' resume.id %}" class="btn btn-success ms-2">
-                <i class="fas fa-download"></i> Download PDF
-            </a>
-            <button type="button" onclick="window.print()" class="btn btn-outline-secondary ms-1">
-                <i class="fas fa-print"></i> Print
-            </button>
-        </div>
-    </div>
-    
-    <!-- Resume Card -->
-    <div class="resume-container mt-4 p-4">
-        <!-- Header -->
-        <div class="resume-header text-center mb-4">
-            <h1>{{ resume.full_name }}</h1>
-            <p>{{ resume.email }} | {{ resume.country_code }} {{ resume.phone }}</p>
-        </div>
-        
-        <!-- Education -->
-        {% if resume.educations.exists %}
-        <div class="resume-section mb-4">
-            <h3>EDUCATION</h3>
-            {% for education in resume.educations.all %}
-            <div class="education-item mb-3">
-                <div class="d-flex justify-content-between">
-                    <h5>
-                        {{ education.degree }}
-                        {% if education.level != 'other' %}<small>({{ education.get_level_display }})</small>{% endif %}
-                    </h5>
-                    <strong>{{ education.year }}</strong>
-                </div>
-                <p>{{ education.institution }}</p>
-                {% if education.grade %}<p><strong>Grade:</strong> {{ education.grade }}</p>{% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-        
-        <!-- Work Experience -->
-        {% if resume.experiences.exists %}
-        <div class="resume-section mb-4">
-            <h3>WORK EXPERIENCE</h3>
-            {% for experience in resume.experiences.all %}
-            <div class="experience-item mb-3">
-                <div class="d-flex justify-content-between">
-                    <h5>{{ experience.job_title }}</h5>
-                    <strong>{{ experience.start_date }} - {{ experience.end_date }}</strong>
-                </div>
-                <p>{{ experience.company }}</p>
-                {% if experience.description %}<div style="white-space: pre-line;">{{ experience.description }}</div>{% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-        
-        <!-- Skills -->
-        {% if resume.skills %}
-        <div class="resume-section mb-4">
-            <h3>SKILLS</h3>
-            <div style="white-space: pre-line;">{{ resume.skills }}</div>
-        </div>
-        {% endif %}
-        
-        <!-- Projects -->
-        {% if resume.projects %}
-        <div class="resume-section mb-4">
-            <h3>PROJECTS</h3>
-            <div style="white-space: pre-line;">{{ resume.projects }}</div>
-        </div>
-        {% endif %}
-        
-        <!-- Certifications -->
-        {% if resume.certifications %}
-        <div class="resume-section mb-4">
-            <h3>CERTIFICATIONS & ACHIEVEMENTS</h3>
-            <div style="white-space: pre-line;">{{ resume.certifications }}</div>
-        </div>
-        {% endif %}
-    </div>
+<div class="head pm-no-print">
+  <div>
+    <h1>{{ resume.full_name }}</h1>
+    <p>Switch styles live (or press Alt+1..3) and export a clean ATS PDF.</p>
+  </div>
+  <div class="pm-row">
+    <a href="{% url 'resume_builder:resume_list' %}" class="btn ghost sm">Back to List</a>
+    <a href="{% url 'resume_builder:resume_edit' resume.id %}" class="btn ghost sm">Edit Details</a>
+    <a href="{% url 'resume_builder:resume_download' resume.id %}" class="btn good sm">Download PDF</a>
+    <button type="button" onclick="window.print()" class="btn sm">Print</button>
+  </div>
 </div>
 
-<!-- CSRF token for AJAX -->
+<div class="tools pm-no-print">
+  <div class="seg" id="templateSeg" aria-label="Resume templates">
+    <span class="pill"></span>
+    {% for key, tpl in template_config.items %}
+    <button type="button" class="template-option {% if resume.template == key %}on{% endif %}" data-template="{{ key }}">
+      {{ tpl.label }}
+    </button>
+    {% endfor %}
+  </div>
+  <span class="chip brand" id="templateLabelBadge">Style: {{ resume.get_template_display }}</span>
+</div>
+
 {% csrf_token %}
+<div class="paper {{ resume.template|lower }}" id="resumePaper">
+  <div class="ph">
+    <h2>{{ resume.full_name }}</h2>
+    <p>{{ resume.email }} &middot; {{ resume.country_code }} {{ resume.phone }}</p>
+  </div>
 
-<!-- Inline CSS for template previews, responsive tweaks, and print styling -->
-<style>
-.template-preview-small {
-    width: 40px;
-    height: 40px;
-    border-radius: 4px;
-    border: 1px solid #ddd;
-    flex-shrink: 0;
-}
-.modern-demo { background: linear-gradient(135deg, #667eea, #764ba2); }
-.professional-demo { background: #2c3e50; border-left: 3px solid #e74c3c; }
-.creative-demo { background: linear-gradient(45deg, #ff6b6b, #4ecdc4); }
-.template-option.active { background-color: rgba(99, 102, 241, 0.18); color: var(--text-primary); border-left: 3px solid var(--brand-primary); }
-.template-option:hover { background-color: var(--bg-elevated); color: var(--text-primary); }
-.dropdown-menu-lg-end { min-width: 320px !important; }
+  <div class="pb">
+    {% if resume.educations.exists %}
+    <div>
+      <h4>Education</h4>
+      <div style="display:grid;gap:10px;">
+        {% for education in resume.educations.all %}
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:10px;">
+            <b>{{ education.degree }}{% if education.level != 'other' %} ({{ education.get_level_display }}){% endif %}</b>
+            <b>{{ education.year }}</b>
+          </div>
+          <div>{{ education.institution }}{% if education.grade %} &middot; Grade: {{ education.grade }}{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
 
-.resume-container { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; background: #ffffff; color: #1a202c; border-radius: 12px; }
-.resume-section { margin-bottom: 2rem; }
-.education-item, .experience-item { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #eee; }
-.education-item:last-child, .experience-item:last-child { border-bottom: none; }
+    {% if resume.experiences.exists %}
+    <div>
+      <h4>Work Experience</h4>
+      <div style="display:grid;gap:10px;">
+        {% for experience in resume.experiences.all %}
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:10px;">
+            <b>{{ experience.job_title }}</b>
+            <b>{{ experience.start_date }} - {{ experience.end_date }}</b>
+          </div>
+          <div><b>{{ experience.company }}</b></div>
+          {% if experience.description %}
+          <div style="white-space:pre-line;margin-top:4px;">{{ experience.description }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
 
-.pdf-hidden .btn-group,
-.pdf-hidden .template-option,
-.pdf-hidden .dropdown {
-    display: none !important;
-}
-.pdf-hidden.resume-container {
-    border: none !important;
-    box-shadow: none !important;
-}
-@media print {
-    .btn-group, .template-option, .dropdown { display: none !important; }
-    .resume-container { border: none !important; box-shadow: none !important; }
-    body { background: white !important; }
-}
-@media (max-width: 768px) {
-    .resume-container { padding: 1rem !important; }
-    .d-flex.justify-content-between { flex-direction: column; align-items: flex-start; }
-}
-</style>
+    {% if resume.skills %}
+    <div>
+      <h4>Skills</h4>
+      <div style="white-space:pre-line;">{{ resume.skills }}</div>
+    </div>
+    {% endif %}
 
-<!-- JS: Template switching and keyboard shortcuts -->
+    {% if resume.projects %}
+    <div>
+      <h4>Projects</h4>
+      <div style="white-space:pre-line;">{{ resume.projects }}</div>
+    </div>
+    {% endif %}
+
+    {% if resume.certifications %}
+    <div>
+      <h4>Certifications &amp; Achievements</h4>
+      <div style="white-space:pre-line;">{{ resume.certifications }}</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const templateCssLink = document.getElementById('resume-template-css');
-    const templateOptions = document.querySelectorAll('.template-option');
-    const dropdownButton = document.getElementById('templateDropdown');
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-    const resumeId = {{ resume.id }};
+const resumeId = {{ resume.id }};
+const paper = document.getElementById("resumePaper");
+const labelBadge = document.getElementById("templateLabelBadge");
 
-    // Hover preview for templates
-    templateOptions.forEach(option => {
-        const template = option.getAttribute('data-template');
+async function changeTemplate(template, labelText) {
+  paper.className = "paper " + template;
+  if (labelText && labelBadge) labelBadge.textContent = "Style: " + labelText;
 
-        option.addEventListener('mouseenter', () => {
-            templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + template + '.css';
-        });
-
-        option.addEventListener('mouseleave', () => {
-            templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
-        });
-
-        // Click: Save new template
-        option.addEventListener('click', event => {
-            event.preventDefault();
-            dropdownButton.innerHTML = '🔄 Switching...';
-            dropdownButton.disabled = true;
-
-            fetch(`/resume/change-template/${resumeId}/`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'X-CSRFToken': csrfToken
-                },
-                body: `template=${template}`
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    alert('✅ Template changed successfully! Reloading...');
-                    setTimeout(() => window.location.reload(), 500);
-                } else {
-                    alert('❌ ' + data.error);
-                    templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
-                    dropdownButton.innerHTML = `🎨 Template: {{ resume.get_template_display }}`;
-                    dropdownButton.disabled = false;
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                alert('❌ Network error');
-                templateCssLink.href = `{% static 'resume_builder/css/templates/' %}` + '{{ resume.template }}' + '.css';
-                dropdownButton.innerHTML = `🎨 Template: {{ resume.get_template_display }}`;
-                dropdownButton.disabled = false;
-            });
-        });
+  try {
+    const res = await fetch(`/resume/change-template/${resumeId}/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "X-CSRFToken": window.getCsrfToken()
+      },
+      body: `template=${encodeURIComponent(template)}`
     });
-});
-
-// Keyboard shortcuts Alt+1..Alt+N
-document.addEventListener('keydown', function(e) {
-    if (!e.altKey || e.ctrlKey || e.shiftKey) return;
-    let template = null;
-    switch(e.key) {
-        case '1': template = 'modern'; break;
-        case '2': template = 'professional'; break;
-        case '3': template = 'creative'; break;
+    const data = await res.json();
+    if (data.success) {
+      window.pmToast?.(data.message || "Template updated");
+    } else {
+      window.pmToast?.(data.error || "Unable to save template");
     }
-    if (template) changeTemplate(template);
+  } catch {
+    window.pmToast?.("Network error updating template");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#templateSeg .template-option").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      changeTemplate(btn.getAttribute("data-template"), btn.textContent.trim());
+    });
+  });
 });
 
-// Function to switch template via keyboard
-function changeTemplate(template) {
-    const resumeId = {{ resume.id }};
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-    fetch(`/resume/change-template/${resumeId}/`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-CSRFToken': csrfToken
-        },
-        body: `template=${template}`
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) window.location.reload();
-        else alert('❌ ' + data.error);
-    })
-    .catch(err => alert('❌ Network error'));
-}
+document.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.ctrlKey || e.shiftKey) return;
+  const map = { "1": "modern", "2": "professional", "3": "creative" };
+  const target = map[e.key];
+  if (!target) return;
+  const btn = document.querySelector(`#templateSeg [data-template="${target}"]`);
+  if (btn) btn.click();
+});
 </script>
-
 {% endblock %}

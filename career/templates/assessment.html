@@ -1,53 +1,53 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Assessments | CareerPath AI{% endblock %}
-{% block page_heading %}Assessment Hub{% endblock %}
+{% block title %}Assessments | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up py-3">
-  <div class="text-center mb-5">
-    <span class="badge rounded-pill text-bg-primary mb-2">Two-Step Career Evaluation</span>
-    <h2 class="fw-bold">Choose Your Assessment</h2>
-    <p class="text-muted mx-auto" style="max-width: 620px;">
-      Start with the Interest Quiz if you are exploring career options, or jump straight into a Domain Skill Test to benchmark your technical depth.
-    </p>
+<div class="head">
+  <div>
+    <h1>Career Assessments</h1>
+    <p>Start with the Interest Quiz if you are exploring tracks, or take a Domain Skill Test directly.</p>
+  </div>
+</div>
+
+<div class="pm-grid-2">
+  <div class="card lift" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <span class="tile">
+          <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+        </span>
+        <div>
+          <h2 style="font-size:19px;">Find Your Domain of Interest</h2>
+          <span class="chip brand" style="height:24px;margin-top:4px;">25 Questions</span>
+        </div>
+      </div>
+      <p style="color:var(--ink-2);font-size:14.5px;">Answer balanced preference questions to get your top 3 recommended domains ranked by option tallies and ML modeling.</p>
+    </div>
+    <a href="{% url 'interest_questions' %}" class="btn" style="width:100%;">
+      Start Interest Quiz
+      <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
   </div>
 
-  <div class="row g-4 justify-content-center">
-    <div class="col-md-5">
-      <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+  <div class="card lift" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
+    <div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+        <span class="tile">
+          <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        </span>
         <div>
-          <div class="kpi-icon mb-3" style="background: rgba(99, 102, 241, 0.16); color: #818cf8;">
-            <i class="fas fa-compass"></i>
-          </div>
-          <h4 class="fw-bold mb-2">Find Your Domain of Interest</h4>
-          <p class="text-muted mb-4">
-            Answer 25 balanced preference questions to get your top 3 recommended domains ranked by affinity and ML modeling.
-          </p>
+          <h2 style="font-size:19px;">Test a Specific Domain</h2>
+          <span class="chip ok" style="height:24px;margin-top:4px;">25 Tech Tracks</span>
         </div>
-        <a href="{% url 'interest_questions' %}" class="btn btn-brand w-100">
-          Start Interest Quiz →
-        </a>
       </div>
+      <p style="color:var(--ink-2);font-size:14.5px;">Already know your target domain? Take randomized technical MCQs with detailed explanations and unlock your roadmap.</p>
     </div>
-
-    <div class="col-md-5">
-      <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-        <div>
-          <div class="kpi-icon mb-3" style="background: rgba(16, 185, 129, 0.16); color: #34d399;">
-            <i class="fas fa-brain"></i>
-          </div>
-          <h4 class="fw-bold mb-2">Test a Specific Domain</h4>
-          <p class="text-muted mb-4">
-            Already have a target track? Take up to 50 randomized technical MCQs with detailed explanations and unlock your tailored roadmap.
-          </p>
-        </div>
-        <a href="{% url 'domain_list' %}" class="btn btn-success w-100 rounded-3 py-2 fw-semibold">
-          Select a Domain →
-        </a>
-      </div>
-    </div>
+    <a href="{% url 'domain_list' %}" class="btn good" style="width:100%;">
+      Select a Domain
+      <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
   </div>
 </div>
 {% endblock %}

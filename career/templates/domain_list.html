@@ -1,107 +1,121 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Explore Domains | CareerPath AI{% endblock %}
-{% block page_heading %}Explore Career Domains{% endblock %}
+{% block title %}Domains | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">All Available Domains</h2>
-            <p class="text-muted mb-0">Filter by category or search to launch a domain skill assessment.</p>
-        </div>
-        <div class="input-group" style="max-width: 320px;">
-            <span class="input-group-text bg-transparent border-end-0" style="border-color: var(--border-subtle); color: var(--text-secondary);">
-                <i class="fas fa-search"></i>
-            </span>
-            <input type="text" id="domainSearch" class="form-control border-start-0" placeholder="Search 25 domains...">
-        </div>
-    </div>
-
-    <div class="d-flex flex-wrap gap-2 mb-4" id="domainCategories">
-        <button type="button" class="filter-chip active" data-cat="all">All (25)</button>
-        <button type="button" class="filter-chip" data-cat="dev">Software &amp; Web</button>
-        <button type="button" class="filter-chip" data-cat="data">Data &amp; AI</button>
-        <button type="button" class="filter-chip" data-cat="cloud">Cloud, Ops &amp; Security</button>
-        <button type="button" class="filter-chip" data-cat="hardware">Hardware &amp; Emerging</button>
-        <button type="button" class="filter-chip" data-cat="biz">Design &amp; Management</button>
-    </div>
-
-    <div class="row g-3" id="domainGrid">
-        {% for domain in domains %}
-        <div class="col-sm-6 col-md-4 col-lg-3 domain-item" data-name="{{ domain.DomainName|lower }}">
-            <div class="card pro-card-hover h-100 p-3 text-center">
-                <div class="d-flex flex-column justify-content-between h-100">
-                    <div>
-                        <div class="mx-auto mb-3 p-2 rounded-3 d-inline-flex align-items-center justify-content-center"
-                             style="width: 76px; height: 76px; background: var(--bg-elevated);">
-                            <img src="{% static 'images/icons/' %}{{ domain.icon_file }}"
-                                 alt="{{ domain.DomainName }}"
-                                 style="max-height: 56px; max-width: 56px; object-fit: contain;"
-                                 onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
-                        </div>
-                        <h6 class="fw-bold mb-3">{{ domain.DomainName }}</h6>
-                    </div>
-                    <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-outline-primary btn-sm w-100 rounded-3">
-                        Start Skill Test →
-                    </a>
-                </div>
-            </div>
-        </div>
-        {% empty %}
-        <div class="col-12 text-center py-5">
-            <h5 class="text-muted">No domains are currently available.</h5>
-        </div>
-        {% endfor %}
-    </div>
-
-    <div id="noDomainsMsg" class="text-center py-5 d-none">
-        <p class="text-muted mb-0">No domains match your filter.</p>
-    </div>
+<div class="head">
+  <div>
+    <h1>Domains</h1>
+    <p>Explore {{ domains|length }} career domains, filter by track, and launch a skill assessment.</p>
+  </div>
+  <a href="{% url 'domain_result_history' %}" class="btn ghost sm">Test History</a>
 </div>
+
+<div class="tools" id="domainTools">
+  <div class="seg" id="domainCatSeg">
+    <span class="pill"></span>
+    <button type="button" class="on" data-cat="all">All</button>
+    <button type="button" data-cat="Build">Build</button>
+    <button type="button" data-cat="Data">Data</button>
+    <button type="button" data-cat="Create">Create</button>
+    <button type="button" data-cat="Protect">Protect</button>
+  </div>
+  <span class="chip" id="domainVisibleCount">{{ domains|length }} domains</span>
+</div>
+
+<div class="grid g3" id="dg">
+  {% for domain in domains %}
+  <div class="card lift dom domain-item" data-name="{{ domain.DomainName|lower }}">
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span class="tile">
+        <img src="{% static 'images/icons/' %}{{ domain.icon_file }}" alt="{{ domain.DomainName }}" style="width:28px;height:28px;object-fit:contain;" onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+      </span>
+      <div>
+        <h3 style="font-size:16px;">{{ domain.DomainName }}</h3>
+        <span class="chip domain-tag-chip" style="height:24px;margin-top:4px;">Career Track</span>
+      </div>
+    </div>
+    <p>Take up to 50 technical questions in {{ domain.DomainName }} and generate your personalized roadmap.</p>
+    <div class="cta">
+      <a href="{% url 'start_test' domain.DomainID %}" class="btn" style="height:38px;width:100%;">
+        Start Skill Test
+        <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </div>
+  {% empty %}
+  <p style="color:var(--ink-2);">No domains are currently available.</p>
+  {% endfor %}
+</div>
+
+<p id="noDomainsMsg" class="pm-hidden" style="color:var(--ink-2);margin-top:16px;">No domains match that filter.</p>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-    const CATEGORY_MAP = {
-        dev: ["software developer", "web development", "software testing", "mobile app development", "game development", "blockchain"],
-        data: ["data science & analytics", "ai & ml", "dbms", "big data engineering"],
-        cloud: ["cybersecurity", "devops", "computer networking", "cloud computing", "cloud security", "technical support"],
-        hardware: ["internet of things (iot)", "embedded systems", "robotics", "vlsi/chip design", "ar/vr development"],
-        biz: ["digital marketing", "ui/ux design", "business analysis", "it project management"]
-    };
+  const CATEGORY_MAP = {
+    Build: [
+      "software developer", "web development", "software testing", "mobile app development",
+      "cloud computing", "devops", "blockchain", "internet of things (iot)",
+      "embedded systems", "robotics", "vlsi/chip design", "technical support"
+    ],
+    Data: ["data science & analytics", "ai & ml", "dbms", "big data engineering", "business analysis"],
+    Create: ["ui/ux design", "game development", "ar/vr development", "digital marketing", "it project management"],
+    Protect: ["cybersecurity", "cloud security", "computer networking"]
+  };
 
-    const searchInput = document.getElementById("domainSearch");
-    const chips = document.querySelectorAll("#domainCategories .filter-chip");
-    const items = document.querySelectorAll(".domain-item");
-    const emptyMsg = document.getElementById("noDomainsMsg");
-    let activeCat = "all";
-
-    function filterDomains() {
-        const q = searchInput.value.trim().toLowerCase();
-        let visible = 0;
-        items.forEach(item => {
-            const name = item.getAttribute("data-name") || "";
-            const matchesQuery = !q || name.includes(q);
-            const matchesCat = activeCat === "all" || (CATEGORY_MAP[activeCat] || []).includes(name);
-            const show = matchesQuery && matchesCat;
-            item.classList.toggle("d-none", !show);
-            if (show) visible++;
-        });
-        emptyMsg.classList.toggle("d-none", visible > 0);
+  function resolveCategory(lowerName) {
+    for (const [cat, list] of Object.entries(CATEGORY_MAP)) {
+      if (list.includes(lowerName)) return cat;
     }
+    return "Build";
+  }
 
-    searchInput.addEventListener("input", filterDomains);
-    chips.forEach(chip => {
-        chip.addEventListener("click", () => {
-            chips.forEach(c => c.classList.remove("active"));
-            chip.classList.add("active");
-            activeCat = chip.getAttribute("data-cat");
-            filterDomains();
-        });
+  const items = Array.from(document.querySelectorAll(".domain-item"));
+  items.forEach((el) => {
+    const cat = resolveCategory(el.getAttribute("data-name") || "");
+    el.setAttribute("data-cat", cat);
+    const chip = el.querySelector(".domain-tag-chip");
+    if (chip) chip.textContent = cat;
+  });
+
+  const searchInput = document.getElementById("q");
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("q") && searchInput) {
+    searchInput.value = params.get("q");
+  }
+
+  let activeCat = "all";
+  let query = (searchInput?.value || "").trim().toLowerCase();
+
+  function applyFilter() {
+    let visible = 0;
+    items.forEach((el) => {
+      const name = el.getAttribute("data-name") || "";
+      const cat = el.getAttribute("data-cat") || "";
+      const show = (activeCat === "all" || cat === activeCat) && (!query || name.includes(query));
+      el.classList.toggle("pm-hidden", !show);
+      if (show) visible++;
     });
+    document.getElementById("noDomainsMsg").classList.toggle("pm-hidden", visible > 0 || items.length === 0);
+    document.getElementById("domainVisibleCount").textContent = `${visible} domain${visible === 1 ? "" : "s"}`;
+  }
+
+  document.querySelectorAll("#domainCatSeg button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeCat = btn.getAttribute("data-cat");
+      applyFilter();
+    });
+  });
+
+  window.pmOnSearch = (val) => {
+    query = (val || "").trim().toLowerCase();
+    applyFilter();
+  };
+
+  applyFilter();
 });
 </script>
 {% endblock %}

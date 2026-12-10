@@ -1,169 +1,145 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
-{% block title %}Profile | CareerPath AI{% endblock %}
-{% block page_heading %}Academic Profile{% endblock %}
+{% block title %}Academic Profile | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-    <div class="row g-4">
-        <!-- Profile Summary Card -->
-        <div class="col-lg-4">
-            <div class="card p-4 text-center">
-                <div class="mb-3">
-                    <img src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
-                         alt="Profile Picture"
-                         id="avatarPreview"
-                         class="rounded-circle border shadow-sm mx-auto d-block"
-                         width="140" height="140"
-                         style="object-fit: cover;"
-                         onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
-                </div>
-                <h5 class="fw-bold mb-1">{{ user.full_name|default:user.username }}</h5>
-                <p class="text-muted small mb-3">{{ user.email }}</p>
+<div class="head">
+  <div>
+    <h1>Academic Profile</h1>
+    <p>Your academic percentages unlock Expert-level roadmap recommendations.</p>
+  </div>
+  {% if user_profile.is_complete %}
+    <span class="chip ok">Profile Complete</span>
+  {% else %}
+    <span class="chip warn">Incomplete Profile</span>
+  {% endif %}
+</div>
 
-                {% if user_profile.is_complete %}
-                <span class="badge rounded-pill text-bg-success px-3 py-2 mb-3">
-                    <i class="fas fa-check-circle me-1"></i> Profile Complete
-                </span>
-                {% else %}
-                <span class="badge rounded-pill text-bg-warning px-3 py-2 mb-3">
-                    <i class="fas fa-exclamation-circle me-1"></i> Incomplete Profile
-                </span>
-                {% endif %}
+<div class="res" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);">
+  <div class="card" style="text-align:center;">
+    <img src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
+         alt="Profile Picture"
+         id="avatarPreview"
+         style="width:128px;height:128px;border-radius:50%;object-fit:cover;border:2px solid var(--line);margin:0 auto 14px;display:block;"
+         onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+    <h2 style="font-size:20px;">{{ user.full_name|default:user.username }}</h2>
+    <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 14px;">{{ user.email }}</p>
 
-                {% if user.resume %}
-                <div class="p-3 rounded-3 text-start small mt-2" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
-                    <div class="text-muted mb-1">Uploaded Resume:</div>
-                    <a href="{{ user.resume.url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
-                        <i class="fas fa-file-pdf text-danger me-1"></i> View Uploaded File
-                    </a>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-
-        <!-- Edit Form Card -->
-        <div class="col-lg-8">
-            <div class="card p-4">
-                <h5 class="fw-bold mb-3">Account &amp; Academic Details</h5>
-
-                {% if form.errors %}
-                <div class="alert alert-danger rounded-3">
-                    <strong>Form submission failed:</strong>
-                    <ul class="mb-0 mt-1">
-                        {% for field, errors in form.errors.items %}
-                            {% for error in errors %}
-                                <li><strong>{{ field|capfirst }}:</strong> {{ error|striptags }}</li>
-                            {% endfor %}
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-
-                <form method="POST" enctype="multipart/form-data" id="updateProfileForm">
-                    {% csrf_token %}
-
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label for="id_full_name" class="form-label small fw-semibold">Full Name</label>
-                            <input type="text" name="full_name" id="id_full_name" class="form-control"
-                                   placeholder="Enter your full name"
-                                   value="{{ form.full_name.value|default_if_none:'' }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="id_username" class="form-label small fw-semibold">Username</label>
-                            <input type="text" id="id_username" class="form-control" disabled value="{{ user.username }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="id_email" class="form-label small fw-semibold">Email Address</label>
-                            <input type="email" name="email" id="id_email" class="form-control" readonly value="{{ user.email }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label for="id_profile_picture" class="form-label small fw-semibold">Profile Picture (JPG/PNG/WebP ≤ 5 MB)</label>
-                            <input type="file" name="profile_picture" id="id_profile_picture" class="form-control" accept=".jpg,.jpeg,.png,.webp">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label for="id_tenth_percentage" class="form-label small fw-semibold">10th Percentage (%)</label>
-                            <input type="number" step="0.01" min="0" max="100" name="tenth_percentage" id="id_tenth_percentage"
-                                   class="form-control" placeholder="e.g., 85.50"
-                                   value="{{ form.tenth_percentage.value|default_if_none:'' }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label for="id_twelfth_percentage" class="form-label small fw-semibold">12th Percentage (%)</label>
-                            <input type="number" step="0.01" min="0" max="100" name="twelfth_percentage" id="id_twelfth_percentage"
-                                   class="form-control" placeholder="e.g., 88.25"
-                                   value="{{ form.twelfth_percentage.value|default_if_none:'' }}">
-                        </div>
-                        <div class="col-md-4">
-                            <label for="id_graduation_percentage" class="form-label small fw-semibold">Graduation (%)</label>
-                            <input type="number" step="0.01" min="0" max="100" name="graduation_percentage" id="id_graduation_percentage"
-                                   class="form-control" placeholder="e.g., 79.40"
-                                   value="{{ form.graduation_percentage.value|default_if_none:'' }}">
-                        </div>
-
-                        <div class="col-md-4">
-                            <label for="id_graduation_year" class="form-label small fw-semibold">Graduation Year</label>
-                            <input type="number" name="graduation_year" id="id_graduation_year"
-                                   class="form-control" placeholder="e.g., 2026" min="1950" max="2100"
-                                   value="{{ form.graduation_year.value|default_if_none:'' }}">
-                        </div>
-                        <div class="col-md-8">
-                            <label for="id_graduation_stream" class="form-label small fw-semibold">Graduation Stream</label>
-                            <select name="graduation_stream" id="id_graduation_stream" class="form-select" onchange="toggleOtherStream(this)">
-                                {% for value, label in form.fields.graduation_stream.choices %}
-                                    <option value="{{ value }}"
-                                        {% if form.data.graduation_stream == value or form.initial.graduation_stream == value %}selected{% endif %}>
-                                        {{ label }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="col-12" id="other_stream_input"
-                             style="display: {% if form.initial.graduation_stream == 'Other' or form.data.graduation_stream == 'Other' %}block{% else %}none{% endif %};">
-                            <label for="id_other_graduation_stream" class="form-label small fw-semibold">Specify Stream</label>
-                            <input type="text" name="other_graduation_stream" id="id_other_graduation_stream"
-                                   class="form-control" placeholder="Enter your graduation stream"
-                                   value="{{ form.initial.other_graduation_stream|default:user.userprofile.other_graduation_stream|default_if_none:'' }}">
-                        </div>
-
-                        <div class="col-12">
-                            <label for="id_resume" class="form-label small fw-semibold">Upload Resume (PDF/DOC/DOCX ≤ 10 MB)</label>
-                            <input type="file" name="resume" id="id_resume" class="form-control" accept=".pdf,.doc,.docx">
-                        </div>
-                    </div>
-
-                    <div class="mt-4 d-flex justify-content-end">
-                        <button type="submit" class="btn btn-brand px-4">
-                            <i class="fas fa-save me-2"></i>Save Profile
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+    {% if user.resume %}
+    <div class="card" style="padding:12px 14px;background:var(--surface-2);text-align:left;font-size:13px;">
+      <div style="color:var(--ink-2);margin-bottom:4px;">Uploaded Resume</div>
+      <a href="{{ user.resume.url }}" target="_blank" rel="noopener noreferrer" style="font-weight:600;">View Uploaded File &rarr;</a>
     </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:18px;margin-bottom:16px;">Account &amp; Academic Details</h2>
+
+    {% if form.errors %}
+    <div class="pm-alert danger">
+      <div>
+        <b>Please fix the errors below:</b>
+        <ul style="margin:6px 0 0 18px;padding:0;">
+          {% for field, errors in form.errors.items %}
+            {% for error in errors %}
+              <li><b>{{ field|capfirst }}:</b> {{ error|striptags }}</li>
+            {% endfor %}
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" id="updateProfileForm">
+      {% csrf_token %}
+
+      <div class="pm-form-grid">
+        <div class="field">
+          <label for="id_full_name">Full Name</label>
+          <input type="text" name="full_name" id="id_full_name" placeholder="Enter your full name" value="{{ form.full_name.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input type="text" id="id_username" disabled value="{{ user.username }}">
+        </div>
+      </div>
+
+      <div class="pm-form-grid">
+        <div class="field">
+          <label for="id_email">Email Address</label>
+          <input type="email" name="email" id="id_email" readonly value="{{ user.email }}">
+        </div>
+        <div class="field">
+          <label for="id_profile_picture">Profile Picture (JPG/PNG/WebP &le; 5 MB)</label>
+          <input type="file" name="profile_picture" id="id_profile_picture" accept=".jpg,.jpeg,.png,.webp">
+        </div>
+      </div>
+
+      <div class="pm-form-grid">
+        <div class="field">
+          <label for="id_tenth_percentage">10th Percentage (%)</label>
+          <input type="number" step="0.01" min="0" max="100" name="tenth_percentage" id="id_tenth_percentage" placeholder="e.g., 85.50" value="{{ form.tenth_percentage.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_twelfth_percentage">12th Percentage (%)</label>
+          <input type="number" step="0.01" min="0" max="100" name="twelfth_percentage" id="id_twelfth_percentage" placeholder="e.g., 88.25" value="{{ form.twelfth_percentage.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_graduation_percentage">Graduation (%)</label>
+          <input type="number" step="0.01" min="0" max="100" name="graduation_percentage" id="id_graduation_percentage" placeholder="e.g., 79.40" value="{{ form.graduation_percentage.value|default_if_none:'' }}">
+        </div>
+      </div>
+
+      <div class="pm-form-grid">
+        <div class="field">
+          <label for="id_graduation_year">Graduation Year</label>
+          <input type="number" name="graduation_year" id="id_graduation_year" placeholder="e.g., 2026" min="1950" max="2100" value="{{ form.graduation_year.value|default_if_none:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_graduation_stream">Graduation Stream</label>
+          <select name="graduation_stream" id="id_graduation_stream" onchange="toggleOtherStream(this)">
+            {% for value, label in form.fields.graduation_stream.choices %}
+              <option value="{{ value }}" {% if form.data.graduation_stream == value or form.initial.graduation_stream == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field" id="other_stream_input" style="display:{% if form.initial.graduation_stream == 'Other' or form.data.graduation_stream == 'Other' %}flex{% else %}none{% endif %};">
+        <label for="id_other_graduation_stream">Specify Stream</label>
+        <input type="text" name="other_graduation_stream" id="id_other_graduation_stream" placeholder="Enter your graduation stream" value="{{ form.initial.other_graduation_stream|default:user.userprofile.other_graduation_stream|default_if_none:'' }}">
+      </div>
+
+      <div class="field">
+        <label for="id_resume">Upload Resume (PDF/DOC/DOCX &le; 10 MB)</label>
+        <input type="file" name="resume" id="id_resume" accept=".pdf,.doc,.docx">
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="submit" class="btn">Save Profile</button>
+      </div>
+    </form>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-    function toggleOtherStream(select) {
-        const otherInput = document.getElementById('other_stream_input');
-        if (select.value === "Other") {
-            otherInput.style.display = 'block';
-        } else {
-            otherInput.style.display = 'none';
-            document.getElementById('id_other_graduation_stream').value = '';
-        }
-    }
+function toggleOtherStream(select) {
+  const otherInput = document.getElementById("other_stream_input");
+  if (select.value === "Other") {
+    otherInput.style.display = "flex";
+  } else {
+    otherInput.style.display = "none";
+    document.getElementById("id_other_graduation_stream").value = "";
+  }
+}
 
-    document.getElementById('id_profile_picture').addEventListener('change', function (e) {
-        const [file] = e.target.files;
-        if (file) {
-            document.getElementById('avatarPreview').src = URL.createObjectURL(file);
-        }
-    });
+document.getElementById("id_profile_picture").addEventListener("change", function (e) {
+  const [file] = e.target.files;
+  if (file) document.getElementById("avatarPreview").src = URL.createObjectURL(file);
+});
 </script>
 {% endblock %}

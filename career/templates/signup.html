@@ -1,204 +1,165 @@
 {% load static %}
 {% load socialaccount %}
-<!DOCTYPE html>
-<html lang="en" data-theme="dark" data-bs-theme="dark">
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create Account | CareerPath AI</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Create Account | Path Mentor</title>
   <link rel="icon" href="{% static 'favicon.ico' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  <style>
-    .auth-wrapper {
-      position: relative;
-      z-index: 1;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1rem;
-    }
-    .signup-card {
-      width: 100%;
-      max-width: 500px;
-      padding: 2.25rem;
-      border-radius: 20px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-card);
-    }
-    .password-wrap { position: relative; }
-    .toggle-password {
-      position: absolute;
-      top: 50%;
-      right: 0.9rem;
-      transform: translateY(-50%);
-      cursor: pointer;
-      color: var(--text-secondary);
-    }
-  </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/pathmentor.css' %}">
+  <script>try{var _t=localStorage.getItem('pm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
 </head>
 <body>
-  <div class="auth-wrapper">
-    <div class="signup-card fade-in-up">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="d-flex align-items-center gap-2">
-          <img src="{% static 'images/logo.png' %}" alt="Logo" width="34" height="34" class="rounded-3">
+{% include "partials/scene.html" %}
+<div class="pm-auth-shell">
+  <div class="pm-auth-card narrow view">
+    <div class="pm-auth-pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;">
+        <div class="brand" style="padding:0;">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <linearGradient id="lgs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa6b8"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
+              <clipPath id="lcs"><rect width="512" height="512" rx="112"/></clipPath>
+            </defs>
+            <rect width="512" height="512" rx="112" fill="url(#lgs)"/>
+            <g clip-path="url(#lcs)">
+              <path d="M70 512L256 150L442 512Z" fill="#fff"/>
+              <path d="M256 150L442 512H330L256 340Z" fill="#cfe7ee"/>
+              <path d="M256 512C180 455 330 440 262 385C215 345 300 320 256 262" fill="none" stroke="#8fd14f" stroke-width="34" stroke-linecap="round"/>
+            </g>
+            <path d="M256 262V108" stroke="#f2b632" stroke-width="16" stroke-linecap="round"/>
+            <path d="M262 108L340 132L262 160Z" fill="#f2b632"/>
+          </svg>
           <div>
-            <h4 class="fw-bold mb-0">Create Account</h4>
-            <small class="text-muted">Start your personalized roadmap</small>
+            <div>Create Account</div>
+            <div style="font-size:12.5px;font-weight:500;color:var(--ink-2);">Start your personalized roadmap</div>
           </div>
         </div>
-        <button type="button" class="topbar-btn" id="themeToggle" aria-label="Toggle theme">
-          <i id="themeIcon" class="fas fa-sun"></i>
-        </button>
+        <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme"></button>
       </div>
 
       {% if messages %}
         {% for message in messages %}
-          <div class="alert alert-warning py-2 small rounded-3">{{ message }}</div>
+          <div class="pm-alert {{ message.tags|default:'warning' }}" role="alert">{{ message }}</div>
         {% endfor %}
       {% endif %}
 
-      <form method="POST" action="{% url 'signup' %}" novalidate>
+      <form method="POST" action="{% url 'signup' %}" id="signupForm" novalidate>
         {% csrf_token %}
-        <div style="position: absolute; left: -9999px;" aria-hidden="true">
+        <div style="position:absolute;left:-9999px;" aria-hidden="true">
           <label for="id_website">Website</label>
           <input type="text" id="id_website" name="website" tabindex="-1" autocomplete="off">
         </div>
 
-        <div class="mb-3">
-          <label for="id_username" class="form-label small fw-semibold">Username</label>
-          <input type="text" class="form-control {% if form.username.errors %}is-invalid{% endif %}" id="id_username" name="username" value="{{ form.username.value|default_if_none:'' }}" placeholder="Choose a username" required />
+        <div class="field">
+          <label for="id_username">Username</label>
+          <input type="text" id="id_username" name="username" value="{{ form.username.value|default_if_none:'' }}" placeholder="Choose a username" required>
           {% for error in form.username.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
+            <div class="pm-err">{{ error }}</div>
           {% endfor %}
         </div>
 
-        <div class="mb-3">
-          <label for="id_email" class="form-label small fw-semibold">Email</label>
-          <input type="email" class="form-control {% if form.email.errors %}is-invalid{% endif %}" id="id_email" name="email" value="{{ form.email.value|default_if_none:'' }}" placeholder="you@example.com" required />
+        <div class="field">
+          <label for="id_email">Email address</label>
+          <input type="email" id="id_email" name="email" value="{{ form.email.value|default_if_none:'' }}" placeholder="you@example.com" required>
           {% for error in form.email.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
+            <div class="pm-err">{{ error }}</div>
           {% endfor %}
         </div>
 
-        <div class="mb-3">
-          <label for="id_full_name" class="form-label small fw-semibold">Full Name</label>
-          <input type="text" class="form-control {% if form.full_name.errors %}is-invalid{% endif %}" id="id_full_name" name="full_name" value="{{ form.full_name.value|default_if_none:'' }}" placeholder="Your full name" required />
-          {% for error in form.full_name.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
-          {% endfor %}
-        </div>
-
-        <div class="mb-2">
-          <label for="signupPassword" class="form-label small fw-semibold">Password</label>
-          <div class="password-wrap">
-            <input type="password" class="form-control pe-5 {% if form.password1.errors %}is-invalid{% endif %}" name="password1" id="signupPassword" placeholder="Minimum 8 characters" required />
-            <i class="fas fa-eye toggle-password" onclick="togglePassword('signupPassword', this)"></i>
+        <div class="field">
+          <label for="signupPassword">Password</label>
+          <div class="pm-pw-wrap">
+            <input type="password" name="password1" id="signupPassword" placeholder="Minimum 8 characters" required>
+            <button type="button" class="pm-pw-toggle" onclick="togglePassword('signupPassword', this)">Show</button>
           </div>
-          <div class="progress mt-2" style="height: 5px;">
-            <div id="strengthBar" class="progress-bar" style="width: 0%;"></div>
-          </div>
-          <small id="strengthText" class="text-muted" style="font-size: 0.75rem;">Use 8+ chars with uppercase, lowercase, number, and symbol.</small>
+          <div class="bar" style="margin-top:6px;"><i id="strengthBar" style="width:0%;"></i></div>
+          <span id="strengthText" style="font-size:12px;color:var(--ink-2);">Use 8+ chars with uppercase, lowercase, number, and symbol.</span>
           {% for error in form.password1.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
+            <div class="pm-err">{{ error }}</div>
           {% endfor %}
         </div>
 
-        <div class="mb-3">
-          <label for="signupConfirm" class="form-label small fw-semibold">Confirm Password</label>
-          <div class="password-wrap">
-            <input type="password" class="form-control pe-5 {% if form.password2.errors %}is-invalid{% endif %}" name="password2" id="signupConfirm" placeholder="Confirm your password" required />
-            <i class="fas fa-eye toggle-password" onclick="togglePassword('signupConfirm', this)"></i>
+        <div class="field">
+          <label for="signupConfirm">Confirm Password</label>
+          <div class="pm-pw-wrap">
+            <input type="password" name="password2" id="signupConfirm" placeholder="Confirm your password" required>
+            <button type="button" class="pm-pw-toggle" onclick="togglePassword('signupConfirm', this)">Show</button>
           </div>
           {% for error in form.password2.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
+            <div class="pm-err">{{ error }}</div>
           {% endfor %}
         </div>
 
-        <div class="form-check mb-3 small">
-          <input class="form-check-input" type="checkbox" id="termsCheck" required>
-          <label class="form-check-label text-muted" for="termsCheck">
-            I agree to the
-            <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer" class="text-decoration-underline">
-              Terms and Conditions
-            </a>
-          </label>
-          <div class="invalid-feedback">You must agree before submitting.</div>
-        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:18px;cursor:pointer;">
+          <input type="checkbox" id="termsCheck" required>
+          <span>I agree to the <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a></span>
+        </label>
 
-        <button type="submit" id="signupSubmitBtn" class="btn btn-brand w-100 py-2">Sign Up</button>
+        <button type="submit" id="signupSubmitBtn" class="btn" style="width:100%;">Sign Up</button>
 
-        <div class="d-grid mt-3">
-          <a href="{% provider_login_url 'google' %}" class="btn btn-outline-danger rounded-3">
-            <i class="fab fa-google me-2"></i> Continue with Google
-          </a>
-        </div>
+        <a href="{% provider_login_url 'google' %}" class="btn ghost" style="width:100%;margin-top:10px;">
+          Continue with Google
+        </a>
 
-        <p class="text-center text-muted small mt-3 mb-0">
-          Already have an account? <a href="{% url 'login' %}" class="text-decoration-none fw-semibold">Log In</a>
+        <p style="text-align:center;color:var(--ink-2);font-size:13.5px;margin-top:18px;">
+          Already have an account? <a href="{% url 'login' %}" style="font-weight:600;">Log In</a>
         </p>
       </form>
     </div>
   </div>
+</div>
 
-  <script src="{% static 'js/app.js' %}"></script>
-  <script>
-    function togglePassword(id, icon) {
-      const input = document.getElementById(id);
-      const show = input.type === "password";
-      input.type = show ? "text" : "password";
-      icon.classList.toggle("fa-eye", !show);
-      icon.classList.toggle("fa-eye-slash", show);
-    }
+<script src="{% static 'js/pathmentor.js' %}"></script>
+<script>
+function togglePassword(id, btn) {
+  const input = document.getElementById(id);
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.textContent = show ? "Hide" : "Show";
+}
 
-    const pwInput = document.getElementById("signupPassword");
-    const confirmInput = document.getElementById("signupConfirm");
-    const strengthBar = document.getElementById("strengthBar");
-    const strengthText = document.getElementById("strengthText");
+const pwInput = document.getElementById("signupPassword");
+const confirmInput = document.getElementById("signupConfirm");
+const strengthBar = document.getElementById("strengthBar");
+const strengthText = document.getElementById("strengthText");
 
-    pwInput.addEventListener("input", () => {
-      const val = pwInput.value;
-      let score = 0;
-      if (val.length >= 8) score++;
-      if (/[A-Z]/.test(val)) score++;
-      if (/[a-z]/.test(val)) score++;
-      if (/\d/.test(val)) score++;
-      if (/[!@#$%^&*(),.?":{}|<>]/.test(val)) score++;
-      const pct = (score / 5) * 100;
-      strengthBar.style.width = `${pct}%`;
-      strengthBar.className = "progress-bar " + (score <= 2 ? "bg-danger" : score <= 4 ? "bg-warning" : "bg-success");
-      strengthText.textContent = score === 5 ? "Strong password" : "Use 8+ chars with uppercase, lowercase, number, and symbol.";
-    });
+pwInput.addEventListener("input", () => {
+  const val = pwInput.value;
+  let score = 0;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[a-z]/.test(val)) score++;
+  if (/\d/.test(val)) score++;
+  if (/[!@#$%^&*(),.?":{}|<>]/.test(val)) score++;
+  const pct = (score / 5) * 100;
+  strengthBar.style.width = `${pct}%`;
+  strengthBar.style.background = score <= 2 ? "var(--bad)" : score <= 4 ? "var(--warn)" : "var(--good)";
+  strengthText.textContent = score === 5 ? "Strong password" : "Use 8+ chars with uppercase, lowercase, number, and symbol.";
+});
 
-    confirmInput.addEventListener("input", function () {
-      this.setCustomValidity(pwInput.value !== this.value ? "Passwords do not match" : "");
-    });
+confirmInput.addEventListener("input", function () {
+  this.setCustomValidity(pwInput.value !== this.value ? "Passwords do not match" : "");
+});
 
-    const signupForm = document.querySelector("form");
-    const signupBtn = document.getElementById("signupSubmitBtn");
-    let signupSubmitting = false;
-    signupForm.addEventListener("submit", function (e) {
-      if (!this.checkValidity() || signupSubmitting) {
-        e.preventDefault();
-        e.stopPropagation();
-        this.classList.add("was-validated");
-        return;
-      }
-      this.classList.add("was-validated");
-      signupSubmitting = true;
-      if (signupBtn) {
-        signupBtn.disabled = true;
-        signupBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating account...';
-      }
-    });
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+const signupForm = document.getElementById("signupForm");
+const signupBtn = document.getElementById("signupSubmitBtn");
+let signupSubmitting = false;
+signupForm.addEventListener("submit", function (e) {
+  if (!this.checkValidity() || signupSubmitting) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!this.checkValidity()) this.reportValidity();
+    return;
+  }
+  signupSubmitting = true;
+  signupBtn.disabled = true;
+  signupBtn.textContent = "Creating account...";
+});
+</script>
 </body>
 </html>

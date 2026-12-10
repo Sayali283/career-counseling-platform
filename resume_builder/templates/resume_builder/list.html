@@ -1,59 +1,51 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
-{% block title %}My Resumes | CareerPath AI{% endblock %}
-{% block page_heading %}Resume Builder{% endblock %}
+{% block title %}Resume Builder | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">My Resumes</h2>
-            <p class="text-muted small mb-0">Build, preview, switch templates, and export selectable-text ATS PDFs.</p>
-        </div>
-        <a href="{% url 'resume_builder:resume_create' %}" class="btn btn-brand">
-            <i class="fas fa-plus me-1"></i> Create New Resume
-        </a>
-    </div>
-
-    {% if resumes %}
-    <div class="row g-3">
-        {% for resume in resumes %}
-        <div class="col-md-6 col-xl-4">
-            <div class="card pro-card-hover p-4 h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                        <h5 class="fw-bold mb-0">{{ resume.full_name }}</h5>
-                        <span class="badge rounded-pill text-bg-primary">{{ resume.get_template_display }}</span>
-                    </div>
-                    <p class="small text-muted mb-1"><i class="far fa-envelope me-1"></i>{{ resume.email }}</p>
-                    <p class="small text-muted mb-3"><i class="fas fa-phone me-1"></i>{{ resume.country_code }} {{ resume.phone }}</p>
-                    <div class="small text-muted mb-3">
-                        Updated {{ resume.updated_at|date:"M d, Y" }}
-                    </div>
-                </div>
-
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{% url 'resume_builder:resume_view' resume.id %}" class="btn btn-sm btn-outline-primary flex-grow-1">Preview</a>
-                    <a href="{% url 'resume_builder:resume_download' resume.id %}" class="btn btn-sm btn-success">PDF</a>
-                    <a href="{% url 'resume_builder:resume_edit' resume.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
-                    <form method="post" action="{% url 'resume_builder:resume_delete' resume.id %}" class="m-0">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to delete this resume?')">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-    {% else %}
-    <div class="card p-5 text-center">
-        <h4 class="fw-bold mb-2">No resumes yet</h4>
-        <p class="text-muted mb-4">Create your first professional resume and export an ATS-friendly PDF.</p>
-        <a href="{% url 'resume_builder:resume_create' %}" class="btn btn-brand mx-auto">Create Your First Resume</a>
-    </div>
-    {% endif %}
+<div class="head">
+  <div>
+    <h1>My Resumes</h1>
+    <p>Build, switch templates live, and export selectable-text ATS-friendly PDFs.</p>
+  </div>
+  <a href="{% url 'resume_builder:resume_create' %}" class="btn">
+    Create New Resume
+    <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </a>
 </div>
+
+{% if resumes %}
+<div class="grid g3">
+  {% for resume in resumes %}
+  <div class="card lift" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px;">
+        <h3 style="font-size:17px;">{{ resume.full_name }}</h3>
+        <span class="chip brand" style="height:24px;font-size:12px;">{{ resume.get_template_display }}</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--ink-2);">{{ resume.email }}</p>
+      <p style="font-size:13.5px;color:var(--ink-2);margin-top:2px;">{{ resume.country_code }} {{ resume.phone }}</p>
+      <p style="font-size:12.5px;color:var(--ink-3);margin-top:10px;">Updated {{ resume.updated_at|date:"M d, Y" }}</p>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="{% url 'resume_builder:resume_view' resume.id %}" class="btn ghost sm" style="flex:1;">Preview</a>
+      <a href="{% url 'resume_builder:resume_download' resume.id %}" class="btn good sm">PDF</a>
+      <a href="{% url 'resume_builder:resume_edit' resume.id %}" class="btn ghost sm">Edit</a>
+      <form method="post" action="{% url 'resume_builder:resume_delete' resume.id %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" class="btn danger sm" onclick="return confirm('Are you sure you want to delete this resume?')">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:42px 24px;">
+  <h2 style="font-size:20px;margin-bottom:8px;">No resumes yet</h2>
+  <p style="color:var(--ink-2);margin-bottom:20px;">Create your first professional resume and export an ATS-friendly PDF.</p>
+  <a href="{% url 'resume_builder:resume_create' %}" class="btn">Create Your First Resume</a>
+</div>
+{% endif %}
 {% endblock %}

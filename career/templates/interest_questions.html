@@ -1,250 +1,184 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Interest Assessment | CareerPath AI{% endblock %}
-{% block page_heading %}Interest Assessment{% endblock %}
-
-{% block extra_css %}
-<style>
-  .question-box { display: none; }
-  .question-box.active { display: block; animation: fadeSlideUp 0.25s ease; }
-
-  .option-btn {
-    width: 100%;
-    text-align: left;
-    padding: 0.85rem 1rem;
-    margin-bottom: 0.7rem;
-    border-radius: 12px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-elevated);
-    color: var(--text-primary);
-    font-weight: 500;
-    transition: all 0.18s ease;
-  }
-  .option-btn:hover {
-    border-color: var(--brand-primary);
-    background: rgba(99, 102, 241, 0.12);
-  }
-  .option-btn.selected-option {
-    background: var(--brand-gradient) !important;
-    color: #ffffff !important;
-    border-color: transparent !important;
-  }
-
-  .q-nav-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-elevated);
-    color: var(--text-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.85rem;
-    transition: all 0.15s ease;
-  }
-  .q-nav-btn.active { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35); }
-  .q-nav-btn.selected { background: var(--brand-primary); color: #ffffff; border-color: transparent; }
-  .q-nav-btn.marked { border-color: var(--warning); color: var(--warning); }
-</style>
-{% endblock %}
+{% block title %}Interest Test | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <div>
-      <h2 class="fw-bold mb-1">Interest-Based Assessment</h2>
-      <p class="text-muted small mb-0">Choose the option that excites you most. Use Left/Right arrow keys to navigate.</p>
-    </div>
-    {% if has_previous_result %}
-    <a href="{% url 'interest_result' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">View Previous Result</a>
-    {% endif %}
+<div class="head">
+  <div>
+    <h1>Interest test</h1>
+    <p>Pick the answer that feels most like you. Use Left/Right arrow keys to navigate.</p>
   </div>
+  {% if has_previous_result %}
+  <a href="{% url 'interest_result' %}" class="btn ghost sm">View Previous Result</a>
+  {% endif %}
+</div>
 
-  <div class="card p-3 mb-4">
-    <div class="d-flex justify-content-between small mb-2">
-      <span class="fw-semibold" id="answeredCount">0 of {{ questions|length }} answered</span>
-      <span class="text-muted" id="progressPercent">0%</span>
-    </div>
-    <div class="progress" style="height: 8px;">
-      <div id="progressBar" class="progress-bar" style="width: 0%; background: var(--brand-gradient);"></div>
-    </div>
-  </div>
+<div class="q-wrap">
+  <div class="card q-card" style="margin-bottom:16px;">
+    {% csrf_token %}
+    {% for question in questions %}
+    <div class="question-box pm-hidden" id="q{{ question.id }}">
+      <div style="display:flex;justify-content:space-between;color:var(--ink-2);font-size:13px;font-weight:600;">
+        <span>Question {{ forloop.counter }} of {{ questions|length }}</span>
+        <span class="pct-label">0%</span>
+      </div>
+      <div class="bar" style="margin-top:8px;"><i class="pct-bar" style="width:0%"></i></div>
 
-  <div class="row g-4">
-    <div class="col-lg-8">
-      {% for question in questions %}
-      <div class="card p-4 question-box" id="q{{ question.id }}">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="badge rounded-pill text-bg-primary">Question {{ forloop.counter }} / {{ questions|length }}</span>
-        </div>
-        <h5 class="fw-bold mb-4">{{ question.question_text }}</h5>
+      <h2>{{ question.question_text }}</h2>
 
+      <div class="opts">
         {% for option in question.options.all %}
         <button type="button"
-                class="option-btn"
+                class="opt"
                 data-qid="{{ question.id }}"
                 data-label="{{ option.option_label }}"
                 onclick="selectOption(this)">
-          <span class="fw-bold me-2">{{ option.option_label }}.</span> {{ option.option_text }}
+          <span class="k">{{ option.option_label }}</span>
+          <span>{{ option.option_text }}</span>
         </button>
         {% endfor %}
+      </div>
 
-        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
-          <button type="button" class="btn btn-outline-warning btn-sm rounded-3" onclick="markForReview({{ question.id }})">
-            <i class="fas fa-flag me-1"></i> Mark for Review
-          </button>
-          <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm rounded-3" onclick="stepQuestion(-1)">← Previous</button>
-            <button type="button" class="btn btn-brand btn-sm" onclick="saveAndNext({{ question.id }})">Save &amp; Next →</button>
-          </div>
+      <div class="q-nav">
+        <button type="button" class="btn ghost sm" onclick="markForReview({{ question.id }})">Flag for review</button>
+        <div style="display:flex;gap:10px;margin-left:auto;">
+          <button type="button" class="btn ghost" onclick="stepQuestion(-1)">Back</button>
+          {% if forloop.last %}
+            <button type="button" id="submitBtnInline" class="btn" onclick="submitTest()">
+              See results <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          {% else %}
+            <button type="button" class="btn" onclick="stepQuestion(1)">
+              Next <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          {% endif %}
         </div>
       </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <b style="font-size:14px;">Question Navigator</b>
+      <span id="answeredCount" style="font-size:13px;color:var(--ink-2);">0 of {{ questions|length }} answered</span>
+    </div>
+    <div class="pm-qnav-grid" id="navigator">
+      {% for question in questions %}
+      <button type="button" class="pm-qnav-btn" id="nav{{ question.id }}" onclick="showQuestion({{ question.id }})">
+        {{ forloop.counter }}
+      </button>
       {% endfor %}
     </div>
-
-    <div class="col-lg-4">
-      <div class="card p-4 position-sticky" style="top: 84px;">
-        <h6 class="fw-bold mb-3">Question Navigator</h6>
-        <div class="d-flex flex-wrap gap-2 mb-4" id="navigator">
-          {% for question in questions %}
-          <div class="q-nav-btn" id="nav{{ question.id }}" onclick="goToQuestion({{ question.id }})">
-            {{ forloop.counter }}
-          </div>
-          {% endfor %}
-        </div>
-        <div class="d-flex flex-wrap gap-3 small text-muted mb-4">
-          <span><span class="badge bg-primary">&nbsp;</span> Answered</span>
-          <span><span class="badge bg-warning">&nbsp;</span> Marked</span>
-        </div>
-        <button type="button" id="submitBtn" class="btn btn-success w-100 py-2 fw-semibold rounded-3" onclick="submitTest()">
-          Submit Assessment
-        </button>
-      </div>
-    </div>
+    <button type="button" id="submitBtn" class="btn" style="width:100%;" onclick="submitTest()">
+      Submit Assessment <svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>
+    </button>
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-  const totalQuestions = {{ questions|length }};
-  let currentQuestion = 1;
-  const answers = {};
-  const marked = new Set();
+const totalQuestions = {{ questions|length }};
+let currentQuestion = 0;
+const answers = {};
 
-  function showQuestion(id) {
-    document.querySelectorAll(".question-box").forEach(q => q.classList.remove("active"));
-    document.querySelectorAll(".q-nav-btn").forEach(nav => nav.classList.remove("active"));
-    document.getElementById("q" + id)?.classList.add("active");
-    document.getElementById("nav" + id)?.classList.add("active");
-    currentQuestion = id;
-    updateProgressBar();
-  }
+function showQuestion(id) {
+  document.querySelectorAll(".question-box").forEach((el) => el.classList.add("pm-hidden"));
+  document.querySelectorAll(".pm-qnav-btn").forEach((b) => b.classList.remove("active"));
+  document.getElementById("q" + id)?.classList.remove("pm-hidden");
+  document.getElementById("nav" + id)?.classList.add("active");
+  currentQuestion = id;
+  updateProgressBar();
+}
 
-  function selectOption(btnEl) {
-    const qId = parseInt(btnEl.getAttribute("data-qid"), 10);
-    const option = btnEl.getAttribute("data-label");
-    answers[qId] = option;
+function selectOption(btnEl) {
+  const qId = parseInt(btnEl.getAttribute("data-qid"), 10);
+  const label = btnEl.getAttribute("data-label");
+  answers[qId] = label;
 
-    document.querySelectorAll(`#q${qId} .option-btn`).forEach(btn => btn.classList.remove("selected-option"));
-    btnEl.classList.add("selected-option");
+  document.querySelectorAll(`#q${qId} .opt`).forEach((b) => b.classList.remove("on"));
+  btnEl.classList.add("on");
 
-    const navBtn = document.getElementById("nav" + qId);
+  const navBtn = document.getElementById("nav" + qId);
+  if (navBtn) {
     navBtn.classList.remove("marked");
     navBtn.classList.add("selected");
-    updateProgressBar();
   }
+  updateProgressBar();
+}
 
-  function stepQuestion(delta) {
-    const qBoxes = Array.from(document.querySelectorAll(".question-box"));
-    const idx = qBoxes.findIndex(q => parseInt(q.id.replace("q", ""), 10) === currentQuestion);
-    const nextIdx = idx + delta;
-    if (nextIdx >= 0 && nextIdx < qBoxes.length) {
-      showQuestion(parseInt(qBoxes[nextIdx].id.replace("q", ""), 10));
-    }
+function stepQuestion(delta) {
+  const boxes = Array.from(document.querySelectorAll(".question-box"));
+  const idx = boxes.findIndex((b) => parseInt(b.id.replace("q", ""), 10) === currentQuestion);
+  const nextIdx = idx + delta;
+  if (nextIdx >= 0 && nextIdx < boxes.length) {
+    showQuestion(parseInt(boxes[nextIdx].id.replace("q", ""), 10));
   }
+}
 
-  function saveAndNext(qId) {
-    const qBoxes = Array.from(document.querySelectorAll(".question-box"));
-    const idx = qBoxes.findIndex(q => parseInt(q.id.replace("q", ""), 10) === qId);
-    if (idx < qBoxes.length - 1) {
-      showQuestion(parseInt(qBoxes[idx + 1].id.replace("q", ""), 10));
-    }
+function markForReview(qId) {
+  if (!answers[qId]) {
+    document.getElementById("nav" + qId)?.classList.add("marked");
+    window.pmToast?.("Marked question for review");
   }
+}
 
-  function markForReview(qId) {
-    if (!answers[qId]) {
-      marked.add(qId);
-      document.getElementById("nav" + qId).classList.add("marked");
-    }
-  }
+function updateProgressBar() {
+  const answered = Object.keys(answers).length;
+  const pct = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
+  document.getElementById("answeredCount").textContent = `${answered} of ${totalQuestions} answered`;
+  document.querySelectorAll(".pct-label").forEach((el) => { el.textContent = `${pct}%`; });
+  document.querySelectorAll(".pct-bar").forEach((el) => { el.style.width = `${pct}%`; });
+}
 
-  function goToQuestion(qId) { showQuestion(qId); }
+function submitTest() {
+  const unanswered = totalQuestions - Object.keys(answers).length;
+  if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
 
-  function submitTest() {
-    const unanswered = totalQuestions - Object.keys(answers).length;
-    if (unanswered > 0 && !confirm(`You have ${unanswered} unanswered questions. Submit anyway?`)) return;
+  const btn = document.getElementById("submitBtn");
+  const inlineBtn = document.getElementById("submitBtnInline");
+  [btn, inlineBtn].forEach((b) => { if (b) b.disabled = true; });
+  if (btn) btn.textContent = "Analyzing...";
 
-    const btn = document.getElementById("submitBtn");
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analyzing...';
-
-    fetch("{% url 'submit_interest_test' %}", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": getCsrf()
-      },
-      body: JSON.stringify({ answers })
+  fetch("{% url 'submit_interest_test' %}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": window.getCsrfToken()
+    },
+    body: JSON.stringify({ answers })
+  })
+    .then(async (res) => {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
+      return data;
     })
-      .then(async res => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || `Server error (${res.status})`);
-        return data;
-      })
-      .then(data => {
-        if (data.status === "success") {
-          window.location.href = data.redirect_url || "/interest-result/";
-        } else {
-          alert("Submission failed: " + (data.message || "Unknown error"));
-          btn.disabled = false;
-          btn.textContent = "Submit Assessment";
-        }
-      })
-      .catch(err => {
-        alert(err.message || "Error submitting test.");
-        btn.disabled = false;
-        btn.textContent = "Submit Assessment";
-      });
-  }
+    .then((data) => {
+      if (data.status === "success") {
+        window.location.href = data.redirect_url || "{% url 'interest_result' %}";
+      } else {
+        alert("Submission failed: " + (data.message || "Unknown error"));
+        [btn, inlineBtn].forEach((b) => { if (b) b.disabled = false; });
+        if (btn) btn.textContent = "Submit Assessment";
+      }
+    })
+    .catch((err) => {
+      alert(err.message || "Error submitting test.");
+      [btn, inlineBtn].forEach((b) => { if (b) b.disabled = false; });
+      if (btn) btn.textContent = "Submit Assessment";
+    });
+}
 
-  function updateProgressBar() {
-    const answered = Object.keys(answers).length;
-    const pct = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
-    document.getElementById("progressBar").style.width = `${pct}%`;
-    document.getElementById("answeredCount").textContent = `${answered} of ${totalQuestions} answered`;
-    document.getElementById("progressPercent").textContent = `${pct}%`;
-  }
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") stepQuestion(1);
+  else if (e.key === "ArrowLeft") stepQuestion(-1);
+});
 
-  function getCsrf() {
-    if (typeof window.getCsrfToken === "function") return window.getCsrfToken();
-    const tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
-    if (tokenInput && tokenInput.value) return tokenInput.value;
-    const val = document.cookie.split("; ").find(r => r.startsWith("csrftoken="))?.split("=")[1];
-    return val ? decodeURIComponent(val) : "";
-  }
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") stepQuestion(1);
-    else if (e.key === "ArrowLeft") stepQuestion(-1);
-  });
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const firstQ = document.querySelector(".question-box");
-    if (firstQ) showQuestion(parseInt(firstQ.id.replace("q", ""), 10));
-  });
+document.addEventListener("DOMContentLoaded", () => {
+  const firstQ = document.querySelector(".question-box");
+  if (firstQ) showQuestion(parseInt(firstQ.id.replace("q", ""), 10));
+});
 </script>
 {% endblock %}

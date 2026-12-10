@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Terms and Conditions | Path Mentor{% endblock %}
+
 {% block content %}
-<div class="container py-5">
-    <div class="card shadow p-4">
-        <h2 class="mb-3">Terms and Conditions</h2>
-        <p>Please review the platform Terms and Conditions document before using the Career Counseling Platform.</p>
-        <div class="mt-3">
-            <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                Open Terms &amp; Conditions (PDF)
-            </a>
-            <a href="{% url 'signup' %}" class="btn btn-outline-secondary ms-2">Back to Signup</a>
-        </div>
-    </div>
+<div class="head">
+  <div>
+    <h1>Terms and Conditions</h1>
+    <p>Please review the platform Terms and Conditions document before using Path Mentor.</p>
+  </div>
+</div>
+<div class="card">
+  <div class="pm-row">
+    <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer" class="btn">
+      Open Terms &amp; Conditions (PDF)
+    </a>
+    <a href="{% url 'signup' %}" class="btn ghost">Back to Signup</a>
+  </div>
 </div>
 {% endblock %}

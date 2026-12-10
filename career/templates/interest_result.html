@@ -1,52 +1,48 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Recommended Domains | CareerPath AI{% endblock %}
-{% block page_heading %}Recommended Domains{% endblock %}
+{% block title %}Your Results | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">Recommended Career Domains</h2>
-            {% if latest_result %}
-            <p class="text-muted small mb-0">
-                Attempt #{{ attempt_count }} • Taken on {{ latest_result.timestamp|date:"M d, Y, g:i a" }}
-            </p>
-            {% endif %}
-        </div>
-        <a href="{% url 'interest_questions' %}" class="btn btn-outline-primary rounded-3">
-            <i class="fas fa-redo me-1"></i> Retake Interest Test
-        </a>
+<div class="head">
+  <div>
+    <h1>Your results</h1>
+    {% if latest_result %}
+    <p>Attempt #{{ attempt_count }} &middot; Taken on {{ latest_result.timestamp|date:"M d, Y, g:i a" }}</p>
+    {% else %}
+    <p>Top domain matches based on your Interest Quiz answers.</p>
+    {% endif %}
+  </div>
+  <a href="{% url 'interest_questions' %}" class="btn ghost">Retake test</a>
+</div>
+
+<div class="grid g3">
+  {% for domain in domains %}
+  <div class="card lift" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+    <div>
+      <span class="chip {% if forloop.first %}ok{% else %}brand{% endif %}">
+        {% if forloop.first %}Best match{% else %}Match #{{ forloop.counter }}{% endif %}
+      </span>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:14px;">
+        <span class="tile">
+          <img src="{% static 'images/icons/' %}{{ domain.icon_file }}" alt="{{ domain.DomainName }} icon" style="width:28px;height:28px;object-fit:contain;" onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+        </span>
+        <h3 style="font-size:18px;">{{ domain.DomainName }}</h3>
+      </div>
+      <div class="match">
+        <span>Priority #{{ forloop.counter }}</span>
+        <div class="bar"><i style="width:{% if forloop.counter == 1 %}94{% elif forloop.counter == 2 %}82{% else %}70{% endif %}%;"></i></div>
+      </div>
+      <p style="margin:12px 0 0;color:var(--ink-2);font-size:14px;">Benchmark your knowledge in {{ domain.DomainName }} or search live matching openings.</p>
     </div>
 
-    <div class="row g-4">
-    {% for domain in domains %}
-    <div class="col-md-4">
-        <div class="card pro-card-hover h-100 p-4 text-center d-flex flex-column justify-content-between">
-            <div>
-                <span class="badge rounded-pill text-bg-primary mb-3">Match #{{ forloop.counter }}</span>
-                <div class="mx-auto mb-3 p-3 rounded-4 d-inline-flex align-items-center justify-content-center"
-                     style="width: 88px; height: 88px; background: var(--bg-elevated);">
-                    <img src="{% static 'images/icons/' %}{{ domain.icon_file }}"
-                        alt="{{ domain.DomainName }} icon"
-                        style="max-height: 64px; max-width: 64px; object-fit: contain;"
-                        onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
-                </div>
-                <h5 class="fw-bold mb-3">{{ domain.DomainName }}</h5>
-            </div>
-
-            <div class="d-flex justify-content-center gap-2">
-                <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-outline-primary btn-sm flex-grow-1">Take Skill Test</a>
-                <a href="{% url 'jobs_page' %}?domain={{ domain.DomainName|urlencode }}" class="btn btn-brand btn-sm flex-grow-1">Find Jobs</a>
-            </div>
-        </div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <a href="{% url 'start_test' domain.DomainID %}" class="btn ghost sm" style="flex:1;">Take Skill Test</a>
+      <a href="{% url 'jobs_page' %}?domain={{ domain.DomainName|urlencode }}" class="btn sm" style="flex:1;">Find Jobs</a>
     </div>
-    {% empty %}
-    <div class="col-12 text-center py-5">
-        <h5 class="text-muted">No domains available at the moment.</h5>
-    </div>
-    {% endfor %}
-    </div>
+  </div>
+  {% empty %}
+  <p style="color:var(--ink-2);">No domains available at the moment.</p>
+  {% endfor %}
 </div>
 {% endblock %}

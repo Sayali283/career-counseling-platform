@@ -1,0 +1,26 @@
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset=".62" style="stop-color:var(--sky2)"/></linearGradient>
+      <radialGradient id="sun"><stop offset="0" style="stop-color:var(--sun)" stop-opacity="1"/><stop offset=".35" style="stop-color:var(--sun)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--sun)" stop-opacity="0"/></radialGradient>
+      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+      <filter id="soft" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="22"/></filter>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g fill="#fff" style="opacity:var(--stars)"><circle cx="140" cy="90" r="1.8"/><circle cx="330" cy="170" r="1.3"/><circle cx="520" cy="60" r="2"/><circle cx="760" cy="140" r="1.4"/><circle cx="980" cy="70" r="1.8"/><circle cx="1330" cy="120" r="1.5"/><circle cx="1500" cy="210" r="2"/><circle cx="640" cy="250" r="1.2"/><circle cx="1180" cy="230" r="1.3"/></g>
+    <circle cx="430" cy="360" r="240" fill="url(#sun)"/>
+    <circle cx="430" cy="360" r="62" style="fill:var(--sun)" opacity=".95"/>
+    <g filter="url(#soft)" fill="#fff" opacity=".55"><ellipse cx="760" cy="300" rx="190" ry="26"/><ellipse cx="1230" cy="230" rx="230" ry="30"/><ellipse cx="260" cy="190" rx="150" ry="20"/></g>
+    <path class="l1" d="M0 560L180 470L330 540L520 400L700 520L880 430L1080 540L1260 440L1450 530L1600 480V900H0Z" opacity=".9"/>
+    <path class="l2" d="M0 650L220 540L420 640L640 500L830 610L1040 520L1240 640L1430 560L1600 620V900H0Z"/>
+    <rect y="470" width="1600" height="260" fill="url(#mist)" style="opacity:var(--mist)"/>
+    <path class="l3" d="M860 900L1180 340L1500 900Z"/>
+    <path d="M1180 340L1500 900H1330L1215 560Z" fill="#000" opacity=".16"/>
+    <path d="M1180 340L1128 440L1160 424L1182 462L1208 424L1240 444Z" fill="#fff" opacity=".88"/>
+    <path d="M1182 900C1090 830 1270 790 1188 705C1125 640 1235 600 1182 450" fill="none" stroke="#9bdc5c" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+    <path d="M1180 340V268" stroke="#f2b632" stroke-width="5" stroke-linecap="round"/><path d="M1183 268L1226 282L1183 300Z" fill="#f2b632"/>
+    <path class="l4" d="M0 770L260 700L520 786L760 712L1020 796L1300 730L1600 796V900H0Z"/>
+    <rect y="640" width="1600" height="260" fill="url(#mist)" style="opacity:calc(var(--mist)*.5)"/>
+  </svg>
+  <i class="orb a"></i><i class="orb b"></i>
+</div>

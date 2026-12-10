@@ -1,88 +1,57 @@
-{% load static %}
-<aside class="sidebar" id="sidebar">
-    <a href="{% url 'dashboard' %}" class="sidebar-brand">
-        <img src="{% static 'images/logo.png' %}" alt="Logo">
-        <div>
-            <div class="sidebar-brand-title">CareerPath AI</div>
-            <div class="sidebar-brand-sub">Guidance &amp; Growth</div>
-        </div>
+<aside class="side">
+  <a href="{% url 'dashboard' %}" class="brand">
+    <svg viewBox="0 0 512 512" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa6b8"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
+        <clipPath id="lc"><rect width="512" height="512" rx="112"/></clipPath>
+      </defs>
+      <rect width="512" height="512" rx="112" fill="url(#lg)"/>
+      <g clip-path="url(#lc)">
+        <path d="M70 512L256 150L442 512Z" fill="#fff"/>
+        <path d="M256 150L442 512H330L256 340Z" fill="#cfe7ee"/>
+        <path d="M256 512C180 455 330 440 262 385C215 345 300 320 256 262" fill="none" stroke="#8fd14f" stroke-width="34" stroke-linecap="round"/>
+      </g>
+      <path d="M256 262V108" stroke="#f2b632" stroke-width="16" stroke-linecap="round"/>
+      <path d="M262 108L340 132L262 160Z" fill="#f2b632"/>
+    </svg>
+    Path Mentor
+  </a>
+
+  <nav class="nav" id="nav" aria-label="Main">
+    <div class="nav-ind" id="navInd"></div>
+    <a href="{% url 'dashboard' %}" data-nav="dashboard"{% if pm_nav_section == 'dashboard' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+      <span>Dashboard</span>
     </a>
+    <a href="{% url 'interest_questions' %}" data-nav="test"{% if pm_nav_section == 'test' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      <span>Interest test</span>
+    </a>
+    <a href="{% url 'domain_list' %}" data-nav="domains"{% if pm_nav_section == 'domains' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      <span>Domains</span>
+    </a>
+    <a href="{% url 'roadmap' %}" data-nav="roadmap"{% if pm_nav_section == 'roadmap' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 000-8h-4a4 4 0 010-8h6"/></svg>
+      <span>Roadmap</span>
+    </a>
+    <a href="{% url 'jobs_page' %}" data-nav="jobs"{% if pm_nav_section == 'jobs' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/></svg>
+      <span>Jobs</span>
+    </a>
+    <a href="{% url 'resume_builder:resume_list' %}" data-nav="resume"{% if pm_nav_section == 'resume' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>
+      <span>Resume</span>
+    </a>
+    <a href="{% url 'chatbot_page' %}" data-nav="chat"{% if pm_nav_section == 'chat' %} aria-current="page"{% endif %}>
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      <span>Assistant</span>
+    </a>
+  </nav>
 
-    <div class="sidebar-section-label">Overview</div>
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a href="{% url 'dashboard' %}" class="nav-link">
-                <i class="fas fa-home"></i> Dashboard
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'progress' %}" class="nav-link">
-                <i class="fas fa-chart-line"></i> Progress
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'profile' %}" class="nav-link">
-                <i class="fas fa-user"></i> Profile
-            </a>
-        </li>
-    </ul>
-
-    <div class="sidebar-section-label">Assessments</div>
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a href="{% url 'assessment' %}" class="nav-link">
-                <i class="fas fa-compass"></i> Assessment Hub
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'domain_list' %}" class="nav-link">
-                <i class="fas fa-layer-group"></i> Domains
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'domain_result_history' %}" class="nav-link">
-                <i class="fas fa-list-check"></i> Test History
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'roadmap' %}" class="nav-link">
-                <i class="fas fa-map-signs"></i> Roadmaps
-            </a>
-        </li>
-    </ul>
-
-    <div class="sidebar-section-label">Career Tools</div>
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a href="{% url 'resume_builder:resume_list' %}" class="nav-link">
-                <i class="fas fa-file-alt"></i> Resume Builder
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'courses' %}" class="nav-link">
-                <i class="fas fa-book-open"></i> Courses
-            </a>
-        </li>
-        {% if request.user.is_authenticated %}
-        <li class="nav-item">
-            <a href="{% url 'jobs_page' %}" class="nav-link">
-                <i class="fas fa-briefcase"></i> Job Search
-            </a>
-        </li>
-        <li class="nav-item">
-            <a href="{% url 'chatbot_page' %}" class="nav-link">
-                <i class="fas fa-robot"></i> AI Counselor
-            </a>
-        </li>
-        {% endif %}
-    </ul>
-
-    <div class="sidebar-footer">
-        <form method="post" action="{% url 'logout' %}" class="m-0">
-            {% csrf_token %}
-            <button type="submit" class="nav-link text-danger bg-transparent border-0 w-100 text-start">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </button>
-        </form>
-    </div>
+  <a href="{% url 'progress' %}" class="side-foot">
+    <b>Your journey</b>
+    <span id="footTxt">{{ pm_done_count|default:0 }} of 5 steps done</span>
+    <div class="bar"><i id="footBar" style="width:{{ pm_progress_pct|default:0 }}%"></i></div>
+  </a>
 </aside>

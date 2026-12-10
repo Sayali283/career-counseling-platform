@@ -1,400 +1,277 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}AI Career Counselor | CareerPath AI{% endblock %}
-{% block page_heading %}AI Career Counselor{% endblock %}
-
-{% block extra_css %}
-<style>
-.container-chat {
-    display: flex;
-    height: calc(100vh - 150px);
-    min-height: 520px;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-}
-.chat-sidebar {
-    width: 270px;
-    border-right: 1px solid var(--border-subtle);
-    background-color: var(--bg-elevated);
-    padding: 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
-}
-.session-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex: 1;
-    overflow-y: auto;
-}
-.session-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 9px 11px;
-    border-radius: 10px;
-    cursor: pointer;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    font-size: 0.88rem;
-    color: var(--text-primary);
-    transition: border-color 0.16s ease;
-}
-.session-item:hover { border-color: var(--brand-primary); }
-.session-item.active {
-    background: rgba(99, 102, 241, 0.18);
-    border-color: var(--brand-primary);
-    font-weight: 600;
-}
-.session-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-}
-.chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.chat-header {
-    background: linear-gradient(135deg, #312e81 0%, #1e3a8a 60%, #0e7490 100%);
-    color: #ffffff;
-    padding: 14px 20px;
-    font-size: 1.05rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-.chat-messages {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-    background-color: var(--bg-canvas);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-.msg {
-    padding: 12px 16px;
-    border-radius: 16px;
-    max-width: 78%;
-    word-wrap: break-word;
-    line-height: 1.55;
-    animation: fadeSlideUp 0.2s ease;
-}
-.msg.user {
-    background: var(--brand-gradient);
-    color: #ffffff;
-    align-self: flex-end;
-    border-bottom-right-radius: 4px;
-}
-.msg.bot {
-    background-color: var(--bg-surface);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
-    align-self: flex-start;
-    border-bottom-left-radius: 4px;
-}
-.msg.bot p:last-child, .msg.bot ul:last-child, .msg.bot ol:last-child { margin-bottom: 0; }
-.msg.bot code {
-    background: rgba(99, 102, 241, 0.16);
-    padding: 1px 5px;
-    border-radius: 4px;
-    font-size: 0.9em;
-}
-.msg.bot a { color: #38bdf8; }
-.chat-prompts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px 16px 0;
-    background: var(--bg-surface);
-}
-.chat-input {
-    display: flex;
-    padding: 12px 15px;
-    border-top: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface);
-    gap: 10px;
-}
-.chat-input input {
-    flex: 1;
-    border-radius: 999px;
-    padding: 10px 18px;
-}
-.chat-input button { border-radius: 999px; padding: 10px 22px; }
-
-@media (max-width: 768px) {
-    .container-chat { flex-direction: column; height: 82vh; }
-    .chat-sidebar { width: 100%; max-height: 170px; border-right: none; border-bottom: 1px solid var(--border-subtle); }
-    .msg { max-width: 90%; }
-}
-</style>
-{% endblock %}
+{% block title %}Career Assistant | Path Mentor{% endblock %}
 
 {% block content %}
+<div class="head">
+  <div>
+    <h1>Career assistant</h1>
+    <p>Ask about domains, learning roadmaps, skill tests, interviews, or resumes.</p>
+  </div>
+  <span class="chip brand">Gemini AI</span>
+</div>
+
 {% csrf_token %}
-<div class="container-chat fade-in-up">
-    <div class="chat-sidebar">
-        <div class="d-flex justify-content-between align-items-center">
-            <h6 class="fw-bold mb-0">Conversations</h6>
-            <button class="btn btn-sm btn-brand" onclick="startNewChat()">+ New</button>
-        </div>
-        <div class="session-list" id="sessionList"></div>
+<div class="chat-shell">
+  <aside class="card chat-sessions">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <b style="font-size:15px;">Conversations</b>
+      <button type="button" class="btn sm" onclick="startNewChat()">+ New</button>
+    </div>
+    <div class="session-scroll" id="sessionList"></div>
+  </aside>
+
+  <section class="card chat">
+    <div class="chat-top">
+      <span id="chatTitleText">Path Mentor Assistant</span>
+      <span class="chip" style="height:24px;font-size:12px;">History Saved</span>
     </div>
 
-    <div class="chat-main">
-        <div class="chat-header">
-            <span id="chatHeader"><i class="fas fa-robot me-2"></i><span id="chatTitleText">Career Counseling Chatbot</span></span>
-            <span class="badge rounded-pill text-bg-light text-dark small">Gemini AI</span>
-        </div>
-        <div class="chat-messages" id="chat"></div>
-        <div class="chat-prompts" id="starterPrompts">
-            <button type="button" class="filter-chip starter-chip">Compare AI &amp; ML vs Data Science</button>
-            <button type="button" class="filter-chip starter-chip">Beginner roadmap for Cloud Security</button>
-            <button type="button" class="filter-chip starter-chip">How to prepare for Web Developer interviews?</button>
-        </div>
-        <div class="chat-input">
-            <input id="input" type="text" class="form-control" maxlength="2000" placeholder="Ask about roadmaps, skills, interviews, or roles..." />
-            <button class="btn btn-brand" id="sendBtn" onclick="send()">Send</button>
-        </div>
+    <div class="msgs" id="ms"></div>
+
+    <div class="quick" id="qk">
+      <button type="button">Compare AI &amp; ML vs Data Science</button>
+      <button type="button">Beginner roadmap for Cloud Security</button>
+      <button type="button">How to prepare for Web Developer interviews?</button>
     </div>
+
+    <form class="composer" id="cf">
+      <input id="input" type="text" maxlength="2000" placeholder="Ask about careers, skills, roadmaps, or interviews" autocomplete="off">
+      <button type="submit" class="btn" id="sendBtn" aria-label="Send">
+        <svg class="i" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>
+      </button>
+    </form>
+  </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 const input = document.getElementById("input");
-const chat = document.getElementById("chat");
+const chat = document.getElementById("ms");
 const sessionListEl = document.getElementById("sessionList");
 const chatTitleText = document.getElementById("chatTitleText");
 const sendBtn = document.getElementById("sendBtn");
 let activeSessionId = null;
 
-function getCsrfToken() {
-    const tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
-    if (tokenInput) return tokenInput.value;
-    const cookie = document.cookie.split("; ").find(row => row.startsWith("csrftoken="));
-    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
-}
-
 function appendInlineMarkdown(parent, text) {
-    const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
-    let lastIndex = 0;
-    let match;
-    while ((match = tokenRegex.exec(text)) !== null) {
-        if (match.index > lastIndex) {
-            parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
-        }
-        const tok = match[0];
-        if (tok.startsWith("**") && tok.endsWith("**")) {
-            const strong = document.createElement("strong");
-            strong.textContent = tok.slice(2, -2);
-            parent.appendChild(strong);
-        } else if (tok.startsWith("*") && tok.endsWith("*")) {
-            const em = document.createElement("em");
-            em.textContent = tok.slice(1, -1);
-            parent.appendChild(em);
-        } else if (tok.startsWith("`") && tok.endsWith("`")) {
-            const code = document.createElement("code");
-            code.textContent = tok.slice(1, -1);
-            parent.appendChild(code);
-        } else if (tok.startsWith("[")) {
-            const linkMatch = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
-            if (linkMatch) {
-                const a = document.createElement("a");
-                a.textContent = linkMatch[1];
-                a.href = linkMatch[2];
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                parent.appendChild(a);
-            } else {
-                parent.appendChild(document.createTextNode(tok));
-            }
-        }
-        lastIndex = tokenRegex.lastIndex;
+  const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
     }
-    if (lastIndex < text.length) {
-        parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    const tok = match[0];
+    if (tok.startsWith("**") && tok.endsWith("**")) {
+      const strong = document.createElement("strong");
+      strong.textContent = tok.slice(2, -2);
+      parent.appendChild(strong);
+    } else if (tok.startsWith("*") && tok.endsWith("*")) {
+      const em = document.createElement("em");
+      em.textContent = tok.slice(1, -1);
+      parent.appendChild(em);
+    } else if (tok.startsWith("`") && tok.endsWith("`")) {
+      const code = document.createElement("code");
+      code.textContent = tok.slice(1, -1);
+      parent.appendChild(code);
+    } else if (tok.startsWith("[")) {
+      const linkMatch = tok.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+      if (linkMatch) {
+        const a = document.createElement("a");
+        a.textContent = linkMatch[1];
+        a.href = linkMatch[2];
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        parent.appendChild(a);
+      } else {
+        parent.appendChild(document.createTextNode(tok));
+      }
     }
+    lastIndex = tokenRegex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
 }
 
 function renderSafeMarkdown(container, rawText) {
-    const lines = String(rawText || "").split(/\r?\n/);
-    let currentList = null;
+  const lines = String(rawText || "").split(/\r?\n/);
+  let currentList = null;
 
-    lines.forEach(line => {
-        const trimmed = line.trim();
-        const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
-        const orderedMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+  lines.forEach((line) => {
+    const trimmed = line.trim();
+    const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    const orderedMatch = trimmed.match(/^\d+\.\s+(.+)$/);
 
-        if (bulletMatch || orderedMatch) {
-            const listTag = bulletMatch ? "ul" : "ol";
-            if (!currentList || currentList.tagName.toLowerCase() !== listTag) {
-                currentList = document.createElement(listTag);
-                currentList.className = "ps-3 mb-2";
-                container.appendChild(currentList);
-            }
-            const li = document.createElement("li");
-            appendInlineMarkdown(li, (bulletMatch || orderedMatch)[1]);
-            currentList.appendChild(li);
-            return;
-        }
+    if (bulletMatch || orderedMatch) {
+      const listTag = bulletMatch ? "ul" : "ol";
+      if (!currentList || currentList.tagName.toLowerCase() !== listTag) {
+        currentList = document.createElement(listTag);
+        container.appendChild(currentList);
+      }
+      const li = document.createElement("li");
+      appendInlineMarkdown(li, (bulletMatch || orderedMatch)[1]);
+      currentList.appendChild(li);
+      return;
+    }
 
-        currentList = null;
-        if (!trimmed) return;
+    currentList = null;
+    if (!trimmed) return;
 
-        const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
-        const p = document.createElement(headingMatch ? "h6" : "p");
-        p.className = headingMatch ? "fw-bold mt-2 mb-1" : "mb-2";
-        appendInlineMarkdown(p, headingMatch ? headingMatch[1] : trimmed);
-        container.appendChild(p);
-    });
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    const p = document.createElement(headingMatch ? "h6" : "p");
+    appendInlineMarkdown(p, headingMatch ? headingMatch[1] : trimmed);
+    container.appendChild(p);
+  });
+}
+
+function scrollToBottom() {
+  chat.scrollTop = chat.scrollHeight;
 }
 
 function addMessage(sender, text, scroll = true) {
-    const div = document.createElement("div");
-    div.className = "msg " + sender;
-    if (sender === "bot") renderSafeMarkdown(div, text);
-    else div.innerText = text;
-    chat.appendChild(div);
-    if (scroll) scrollToBottom();
-    return div;
+  const div = document.createElement("div");
+  div.className = "m " + (sender === "user" ? "me" : "bot");
+  if (sender === "bot") renderSafeMarkdown(div, text);
+  else div.innerText = text;
+  chat.appendChild(div);
+  if (scroll) scrollToBottom();
+  return div;
 }
 
 async function loadSessions() {
-    try {
-        const res = await fetch("/chatbot/sessions/");
-        if (!res.ok) return;
-        const data = await res.json();
-        sessionListEl.replaceChildren();
+  try {
+    const res = await fetch("/chatbot/sessions/");
+    if (!res.ok) return;
+    const data = await res.json();
+    sessionListEl.replaceChildren();
 
-        (data.sessions || []).forEach(s => {
-            const item = document.createElement("div");
-            item.className = "session-item" + (s.id === activeSessionId ? " active" : "");
-            item.onclick = () => loadMessages(s.id);
+    (data.sessions || []).forEach((s) => {
+      const item = document.createElement("div");
+      item.className = "session-row" + (s.id === activeSessionId ? " active" : "");
+      item.onclick = () => loadMessages(s.id);
 
-            const titleSpan = document.createElement("span");
-            titleSpan.className = "session-title";
-            titleSpan.textContent = s.title || "Chat";
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "session-name";
+      titleSpan.textContent = s.title || "Chat";
 
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "btn btn-sm btn-link text-danger p-0 ms-1";
-            delBtn.innerHTML = '<i class="fas fa-trash-alt"></i>';
-            delBtn.title = "Delete chat";
-            delBtn.onclick = (e) => {
-                e.stopPropagation();
-                deleteSession(s.id);
-            };
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.style.border = "0";
+      delBtn.style.background = "none";
+      delBtn.style.color = "var(--bad)";
+      delBtn.style.padding = "2px 4px";
+      delBtn.title = "Delete chat";
+      delBtn.textContent = "×";
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        deleteSession(s.id);
+      };
 
-            item.append(titleSpan, delBtn);
-            sessionListEl.appendChild(item);
-        });
-    } catch (err) {
-        console.error("Failed to load sessions", err);
-    }
+      item.append(titleSpan, delBtn);
+      sessionListEl.appendChild(item);
+    });
+  } catch (err) {
+    console.error("Failed to load sessions", err);
+  }
 }
 
 async function loadMessages(sessionId = null) {
-    try {
-        const url = sessionId ? `/chatbot/get_messages/?session_id=${sessionId}` : "/chatbot/get_messages/";
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const data = await res.json();
-        activeSessionId = data.session_id || null;
-        chatTitleText.textContent = data.title ? "Career Chatbot — " + data.title : "Career Counseling Chatbot";
-        chat.replaceChildren();
-        (data.messages || []).forEach(msg => addMessage(msg.sender, msg.text, false));
-        scrollToBottom();
-        loadSessions();
-    } catch (err) {
-        console.error("Failed to load messages", err);
-    }
+  try {
+    const url = sessionId ? `/chatbot/get_messages/?session_id=${sessionId}` : "/chatbot/get_messages/";
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.json();
+    activeSessionId = data.session_id || null;
+    chatTitleText.textContent = data.title ? data.title : "Path Mentor Assistant";
+    chat.replaceChildren();
+    (data.messages || []).forEach((msg) => addMessage(msg.sender, msg.text, false));
+    scrollToBottom();
+    loadSessions();
+  } catch (err) {
+    console.error("Failed to load messages", err);
+  }
 }
 
 async function startNewChat() {
-    const res = await fetch("/chatbot/new_chat/", {
-        method: "POST",
-        headers: { "X-CSRFToken": getCsrfToken() }
-    });
-    if (!res.ok) return;
-    const data = await res.json();
-    activeSessionId = data.session.id;
-    chatTitleText.textContent = "Career Counseling Chatbot";
-    chat.replaceChildren();
-    loadSessions();
+  const res = await fetch("/chatbot/new_chat/", {
+    method: "POST",
+    headers: { "X-CSRFToken": window.getCsrfToken() }
+  });
+  if (!res.ok) return;
+  const data = await res.json();
+  activeSessionId = data.session.id;
+  chatTitleText.textContent = "New Chat";
+  chat.replaceChildren();
+  loadSessions();
 }
 
 async function deleteSession(sessionId) {
-    if (!confirm("Delete this conversation?")) return;
-    const res = await fetch(`/chatbot/sessions/${sessionId}/delete/`, {
-        method: "POST",
-        headers: { "X-CSRFToken": getCsrfToken() }
-    });
-    if (!res.ok) return;
-    if (activeSessionId === sessionId) {
-        activeSessionId = null;
-        await loadMessages(null);
-    } else {
-        loadSessions();
-    }
+  if (!confirm("Delete this conversation?")) return;
+  const res = await fetch(`/chatbot/sessions/${sessionId}/delete/`, {
+    method: "POST",
+    headers: { "X-CSRFToken": window.getCsrfToken() }
+  });
+  if (!res.ok) return;
+  if (activeSessionId === sessionId) {
+    activeSessionId = null;
+    await loadMessages(null);
+  } else {
+    loadSessions();
+  }
 }
 
 async function send(overrideText = null) {
-    const text = (overrideText !== null ? overrideText : input.value).trim();
-    if (!text) return;
+  const text = (overrideText !== null ? overrideText : input.value).trim();
+  if (!text) return;
 
-    addMessage("user", text);
-    if (overrideText === null) input.value = "";
-    sendBtn.disabled = true;
+  addMessage("user", text);
+  if (overrideText === null) input.value = "";
+  sendBtn.disabled = true;
 
-    const typingBubble = document.createElement("div");
-    typingBubble.className = "msg bot text-muted small";
-    typingBubble.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Thinking...';
-    chat.appendChild(typingBubble);
-    scrollToBottom();
+  const ty = document.createElement("div");
+  ty.className = "m bot typing";
+  ty.innerHTML = "<i></i><i></i><i></i>";
+  chat.appendChild(ty);
+  scrollToBottom();
 
-    try {
-        const res = await fetch("/chatbot/chat/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": getCsrfToken()
-            },
-            body: JSON.stringify({ message: text, session_id: activeSessionId })
-        });
-        typingBubble.remove();
-        const data = await res.json();
-        if (!res.ok) {
-            addMessage("bot", data.error || "Unable to get a response right now.");
-            return;
-        }
-        if (data.session_id) activeSessionId = data.session_id;
-        if (data.session_title) {
-            chatTitleText.textContent = `Career Chatbot — ${data.session_title}`;
-        }
-        addMessage("bot", data.reply);
-        loadSessions();
-    } catch {
-        typingBubble.remove();
-        addMessage("bot", "Oops! Something went wrong. Try again later.");
-    } finally {
-        sendBtn.disabled = false;
+  try {
+    const res = await fetch("/chatbot/chat/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": window.getCsrfToken()
+      },
+      body: JSON.stringify({ message: text, session_id: activeSessionId })
+    });
+    ty.remove();
+    const data = await res.json();
+    if (!res.ok) {
+      addMessage("bot", data.error || "Unable to get a response right now.");
+      return;
     }
+    if (data.session_id) activeSessionId = data.session_id;
+    if (data.session_title) chatTitleText.textContent = data.session_title;
+    addMessage("bot", data.reply);
+    loadSessions();
+  } catch {
+    ty.remove();
+    addMessage("bot", "Oops! Something went wrong. Try again later.");
+  } finally {
+    sendBtn.disabled = false;
+  }
 }
 
-function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
-
-input.addEventListener("keypress", (e) => { if (e.key === "Enter") send(); });
-document.querySelectorAll(".starter-chip").forEach(chip => {
-    chip.addEventListener("click", () => send(chip.textContent));
+document.getElementById("cf").addEventListener("submit", (e) => {
+  e.preventDefault();
+  send();
 });
+document.querySelectorAll("#qk button").forEach((btn) => {
+  btn.addEventListener("click", () => send(btn.textContent));
+});
+
 loadMessages();
 </script>
 {% endblock %}

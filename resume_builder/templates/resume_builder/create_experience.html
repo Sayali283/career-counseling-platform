@@ -1,277 +1,227 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
+{% block title %}Work Experience | Path Mentor{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="progress mb-3" style="height: 8px;">
-                <div class="progress-bar" role="progressbar" style="width: 75%;" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div>
-            </div>
-            <ul class="nav nav-pills mb-3 gap-2">
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a></li>
-                <li class="nav-item"><a class="nav-link active" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a></li>
-            </ul>
-            
-            <div class="card">
-                <div class="card-header bg-warning text-dark">
-                    <h4 class="mb-0">Step 3: Work Experience</h4>
-                    <small>Add your work experience (optional - skip if you're a fresher)</small>
-                </div>
-                <div class="card-body">
-                    <form method="post" id="experience-form">
-                        {% csrf_token %}
-                        {{ formset.management_form }}
-                        
-                        {% if formset.non_form_errors %}
-                        <div class="alert alert-danger">{{ formset.non_form_errors }}</div>
-                        {% endif %}
-                        <div id="experience-forms">
-                            {% if formset.initial_form_count == 0 %}
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle"></i> No work experience? That's okay! You can skip this step.
-                            </div>
-                            {% endif %}
-                            
-                            {% for form in formset %}
-                            <div class="experience-entry border p-3 mb-3 rounded" data-index="{{ forloop.counter0 }}">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <h6 class="mb-0">Experience #<span class="entry-number">{{ forloop.counter }}</span></h6>
-                                    <div class="d-flex gap-1">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up">↑</button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down">↓</button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger remove-experience" data-index="{{ forloop.counter0 }}">
-                                            Remove
-                                        </button>
-                                    </div>
-                                </div>
-                                
-                                {{ form.id }}
-                                {{ form.order }}
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Job Title</label>
-                                            {{ form.job_title }}
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Company</label>
-                                            {{ form.company }}
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="row">
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label">Start Date</label>
-                                            {{ form.start_date }}
-                                            <small class="form-text text-muted">MM/YYYY</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="mb-3">
-                                            <label class="form-label">End Date</label>
-                                            {{ form.end_date }}
-                                            <small class="form-text text-muted">MM/YYYY or "Present"</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="mb-3">
-                                            <label class="form-label">Description</label>
-                                            {{ form.description }}
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div style="display: none;">
-                                    {{ form.DELETE }}
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                        
-                        <div class="text-center mb-4">
-                            <button type="button" id="add-experience" class="btn btn-outline-primary me-2">
-                                <i class="fas fa-plus"></i> Add Experience
-                            </button>
-                            <button type="button" id="skip-experience" class="btn btn-outline-secondary">
-                                <i class="fas fa-forward"></i> Skip This Step
-                            </button>
-                        </div>
-                        
-                        <div class="d-flex justify-content-between mt-4">
-                            <a href="{% url 'resume_builder:resume_education' resume_id=resume.id %}" class="btn btn-secondary">← Back</a>
-                            <button type="submit" class="btn btn-primary">Next: Skills & Projects →</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="head">
+  <div>
+    <h1>Step 3: Work Experience</h1>
+    <p>Add internships or roles (optional — skip if you're a fresher).</p>
+  </div>
 </div>
 
-<!-- Empty form template for JavaScript -->
-<div id="empty-form" style="display: none;">
-    <div class="experience-entry border p-3 mb-3 rounded" data-index="__prefix__">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="mb-0">Experience #<span class="entry-number">1</span></h6>
-            <div class="d-flex gap-1">
-                <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up">↑</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down">↓</button>
-                <button type="button" class="btn btn-sm btn-outline-danger remove-experience" data-index="__prefix__">
-                    Remove
-                </button>
-            </div>
-        </div>
-        
-        {{ formset.empty_form.id }}
-        {{ formset.empty_form.order }}
-        <div class="row">
-            <div class="col-md-6">
-                <div class="mb-3">
-                    <label class="form-label">Job Title</label>
-                    {{ formset.empty_form.job_title }}
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="mb-3">
-                    <label class="form-label">Company</label>
-                    {{ formset.empty_form.company }}
-                </div>
-            </div>
-        </div>
-        
-        <div class="row">
-            <div class="col-md-3">
-                <div class="mb-3">
-                    <label class="form-label">Start Date</label>
-                    {{ formset.empty_form.start_date }}
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="mb-3">
-                    <label class="form-label">End Date</label>
-                    {{ formset.empty_form.end_date }}
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="mb-3">
-                    <label class="form-label">Description</label>
-                    {{ formset.empty_form.description }}
-                </div>
-            </div>
-        </div>
-        
-        <div style="display: none;">
-            {{ formset.empty_form.DELETE }}
-        </div>
-    </div>
+<div class="bar" style="height:8px;margin-bottom:16px;"><i style="width:75%;"></i></div>
+
+<div class="pm-wizard-tabs">
+  <a class="chip" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a>
+  <a class="chip" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a>
+  <a class="chip brand" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a>
+  <a class="chip" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a>
 </div>
 
-<style>
-    .experience-entry {
-        background-color: var(--bg-elevated);
-        border-color: var(--border-subtle) !important;
-        transition: all 0.2s ease;
-    }
-    .experience-entry:hover {
-        border-color: var(--brand-primary) !important;
-    }
-</style>
+<div class="card">
+  <form method="post" id="experience-form">
+    {% csrf_token %}
+    {{ formset.management_form }}
 
+    {% if formset.non_form_errors %}
+    <div class="pm-alert danger">{{ formset.non_form_errors }}</div>
+    {% endif %}
+
+    <div id="experience-forms">
+      {% if formset.initial_form_count == 0 %}
+      <div class="pm-alert info">
+        <span>No work experience yet? That's fine — click "Skip This Step" below or add an internship.</span>
+      </div>
+      {% endif %}
+
+      {% for form in formset %}
+      <div class="experience-entry pm-entry" data-index="{{ forloop.counter0 }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <b>Experience #<span class="entry-number">{{ forloop.counter }}</span></b>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>
+            <button type="button" class="btn ghost sm move-down" title="Move down">&darr;</button>
+            <button type="button" class="btn danger sm remove-experience" data-index="{{ forloop.counter0 }}">Remove</button>
+          </div>
+        </div>
+
+        {{ form.id }}
+        {{ form.order }}
+
+        <div class="pm-form-grid">
+          <div class="field">
+            <label>Job Title</label>
+            {{ form.job_title }}
+          </div>
+          <div class="field">
+            <label>Company</label>
+            {{ form.company }}
+          </div>
+        </div>
+
+        <div class="pm-form-grid">
+          <div class="field">
+            <label>Start Date (MM/YYYY)</label>
+            {{ form.start_date }}
+          </div>
+          <div class="field">
+            <label>End Date (MM/YYYY or Present)</label>
+            {{ form.end_date }}
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0;">
+          <label>Description</label>
+          {{ form.description }}
+        </div>
+
+        <div style="display:none;">{{ form.DELETE }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0;">
+      <button type="button" id="add-experience" class="btn ghost sm">+ Add Experience</button>
+      <button type="button" id="skip-experience" class="btn ghost sm">Skip This Step &rarr;</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">
+      <a href="{% url 'resume_builder:resume_education' resume_id=resume.id %}" class="btn ghost">&larr; Back</a>
+      <button type="submit" class="btn">Next: Skills &amp; Projects &rarr;</button>
+    </div>
+  </form>
+</div>
+
+<div id="empty-form" style="display:none;">
+  <div class="experience-entry pm-entry" data-index="__prefix__">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <b>Experience #<span class="entry-number">1</span></b>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>
+        <button type="button" class="btn ghost sm move-down" title="Move down">&darr;</button>
+        <button type="button" class="btn danger sm remove-experience" data-index="__prefix__">Remove</button>
+      </div>
+    </div>
+
+    {{ formset.empty_form.id }}
+    {{ formset.empty_form.order }}
+
+    <div class="pm-form-grid">
+      <div class="field">
+        <label>Job Title</label>
+        {{ formset.empty_form.job_title }}
+      </div>
+      <div class="field">
+        <label>Company</label>
+        {{ formset.empty_form.company }}
+      </div>
+    </div>
+
+    <div class="pm-form-grid">
+      <div class="field">
+        <label>Start Date</label>
+        {{ formset.empty_form.start_date }}
+      </div>
+      <div class="field">
+        <label>End Date</label>
+        {{ formset.empty_form.end_date }}
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:0;">
+      <label>Description</label>
+      {{ formset.empty_form.description }}
+    </div>
+
+    <div style="display:none;">{{ formset.empty_form.DELETE }}</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const addButton = document.getElementById('add-experience');
-    const skipButton = document.getElementById('skip-experience');
-    const totalForms = document.getElementById('id_{{ formset.prefix }}-TOTAL_FORMS');
-    const formsContainer = document.getElementById('experience-forms');
-    const emptyFormTemplate = document.getElementById('empty-form').innerHTML;
-    
-    let formIndex = parseInt(totalForms.value);
+document.addEventListener("DOMContentLoaded", function () {
+  const addButton = document.getElementById("add-experience");
+  const skipButton = document.getElementById("skip-experience");
+  const totalForms = document.getElementById("id_{{ formset.prefix }}-TOTAL_FORMS");
+  const formsContainer = document.getElementById("experience-forms");
+  const emptyFormTemplate = document.getElementById("empty-form").innerHTML;
+  let formIndex = parseInt(totalForms.value, 10);
 
-    function updateExperienceOrder() {
-        const visible = Array.from(formsContainer.querySelectorAll('.experience-entry'))
-            .filter(entry => entry.style.display !== 'none');
-        visible.forEach((entry, idx) => {
-            const num = entry.querySelector('.entry-number');
-            if (num) num.textContent = idx + 1;
-            const orderInput = entry.querySelector('input[name$="-order"]');
-            if (orderInput) orderInput.value = idx;
-        });
-    }
-
-    function wireExperienceMoveButtons(entry) {
-        entry.querySelector('.move-up')?.addEventListener('click', () => {
-            const prev = entry.previousElementSibling;
-            if (prev && prev.classList.contains('experience-entry')) {
-                formsContainer.insertBefore(entry, prev);
-                updateExperienceOrder();
-            }
-        });
-        entry.querySelector('.move-down')?.addEventListener('click', () => {
-            const next = entry.nextElementSibling;
-            if (next && next.classList.contains('experience-entry')) {
-                formsContainer.insertBefore(next, entry);
-                updateExperienceOrder();
-            }
-        });
-    }
-
-    formsContainer.querySelectorAll('.experience-entry').forEach(wireExperienceMoveButtons);
-    updateExperienceOrder();
-    
-    // Skip experience step
-    skipButton.addEventListener('click', function() {
-        document.getElementById('experience-form').submit();
+  function updateExperienceOrder() {
+    const visible = Array.from(formsContainer.querySelectorAll(".experience-entry"))
+      .filter((entry) => entry.style.display !== "none");
+    visible.forEach((entry, idx) => {
+      const num = entry.querySelector(".entry-number");
+      if (num) num.textContent = idx + 1;
+      const orderInput = entry.querySelector('input[name$="-order"]');
+      if (orderInput) orderInput.value = idx;
     });
-    
-    // Add new experience form
-    addButton.addEventListener('click', function() {
-        const newForm = emptyFormTemplate.replace(/__prefix__/g, formIndex);
-        formsContainer.insertAdjacentHTML('beforeend', newForm);
-        
-        const newEntry = formsContainer.lastElementChild;
-        wireExperienceMoveButtons(newEntry);
+  }
+
+  function wireExperienceMoveButtons(entry) {
+    entry.querySelector(".move-up")?.addEventListener("click", () => {
+      const prev = entry.previousElementSibling;
+      if (prev && prev.classList.contains("experience-entry")) {
+        formsContainer.insertBefore(entry, prev);
         updateExperienceOrder();
-        
-        // Add remove functionality
-        const removeButton = newEntry.querySelector('.remove-experience');
-        removeButton.addEventListener('click', function() {
-            const deleteField = newEntry.querySelector('input[name$="-DELETE"]');
-            if (deleteField) {
-                deleteField.checked = true;
-                newEntry.style.display = 'none';
-                updateExperienceOrder();
-            } else {
-                newEntry.remove();
-                updateExperienceOrder();
-            }
-        });
-        
-        formIndex++;
-        totalForms.value = formIndex;
+      }
     });
-    
-    // Remove experience form
-    document.querySelectorAll('.remove-experience').forEach(button => {
-        button.addEventListener('click', function() {
-            const index = this.getAttribute('data-index');
-            const formEntry = document.querySelector(`.experience-entry[data-index="${index}"]`);
-            const deleteField = formEntry.querySelector('input[name$="-DELETE"]');
-            
-            if (deleteField) {
-                deleteField.checked = true;
-                formEntry.style.display = 'none';
-            } else {
-                formEntry.remove();
-            }
-        });
+    entry.querySelector(".move-down")?.addEventListener("click", () => {
+      const next = entry.nextElementSibling;
+      if (next && next.classList.contains("experience-entry")) {
+        formsContainer.insertBefore(next, entry);
+        updateExperienceOrder();
+      }
     });
+  }
+
+  formsContainer.querySelectorAll(".experience-entry").forEach(wireExperienceMoveButtons);
+  updateExperienceOrder();
+
+  skipButton.addEventListener("click", function () {
+    document.getElementById("experience-form").submit();
+  });
+
+  addButton.addEventListener("click", function () {
+    const newForm = emptyFormTemplate.replace(/__prefix__/g, formIndex);
+    formsContainer.insertAdjacentHTML("beforeend", newForm);
+    const newEntry = formsContainer.lastElementChild;
+    wireExperienceMoveButtons(newEntry);
+    updateExperienceOrder();
+
+    newEntry.querySelector(".remove-experience")?.addEventListener("click", function () {
+      const deleteField = newEntry.querySelector('input[name$="-DELETE"]');
+      if (deleteField) {
+        deleteField.checked = true;
+        newEntry.style.display = "none";
+      } else {
+        newEntry.remove();
+      }
+      updateExperienceOrder();
+    });
+
+    formIndex++;
+    totalForms.value = formIndex;
+  });
+
+  document.querySelectorAll(".remove-experience").forEach((button) => {
+    button.addEventListener("click", function () {
+      const index = this.getAttribute("data-index");
+      const formEntry = document.querySelector(`.experience-entry[data-index="${index}"]`);
+      if (!formEntry) return;
+      const deleteField = formEntry.querySelector('input[name$="-DELETE"]');
+      if (deleteField) {
+        deleteField.checked = true;
+        formEntry.style.display = "none";
+      } else {
+        formEntry.remove();
+      }
+      updateExperienceOrder();
+    });
+  });
 });
 </script>
 {% endblock %}

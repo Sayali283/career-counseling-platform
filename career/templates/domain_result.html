@@ -1,110 +1,93 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ domain.DomainName }} Result | CareerPath AI{% endblock %}
-{% block page_heading %}Assessment Result{% endblock %}
-
-{% block extra_css %}
-<style>
-  .option-review {
-    padding: 0.65rem 0.9rem;
-    border-radius: 10px;
-    border: 1px solid var(--border-subtle);
-    margin-bottom: 0.5rem;
-  }
-  .option-review.correct {
-    background: rgba(16, 185, 129, 0.16);
-    border-color: rgba(16, 185, 129, 0.55);
-  }
-  .option-review.wrong {
-    background: rgba(239, 68, 68, 0.16);
-    border-color: rgba(239, 68, 68, 0.55);
-  }
-  .explanation-box {
-    background: var(--bg-elevated);
-    border-left: 3px solid var(--brand-primary);
-    padding: 0.75rem 1rem;
-    border-radius: 8px;
-    font-size: 0.9rem;
-  }
-</style>
-{% endblock %}
+{% block title %}{{ domain.DomainName }} Result | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <a href="{% url 'domain_result_history' %}" class="btn btn-outline-secondary btn-sm rounded-3">
-      ← All Test Results
-    </a>
-    <div class="d-flex gap-2">
-      <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-outline-primary btn-sm rounded-3">Retake Test</a>
-      <a href="{% url 'generate_roadmap' domain_id=domain.DomainID %}" class="btn btn-brand btn-sm">
-        Generate {{ domain.DomainName }} Roadmap →
-      </a>
-    </div>
-  </div>
-
-  <div class="card p-4 mb-4 text-center">
-    <h2 class="fw-bold mb-1">{{ domain.DomainName }} Assessment</h2>
-    <div class="display-5 fw-bold my-2 {% if score >= 60 %}text-success{% elif score >= 40 %}text-warning{% else %}text-danger{% endif %}">
-      {{ score }} / 100
-    </div>
-    <p class="text-muted mb-0">
+<div class="head">
+  <div>
+    <h1>{{ domain.DomainName }} Result</h1>
+    <p>
       {% if score >= 60 %}Strong mastery! You qualify for Intermediate or Expert milestones.{% elif score >= 40 %}Solid foundation — ready for Intermediate milestones.{% else %}Great starting point — begin with the Beginner roadmap.{% endif %}
     </p>
   </div>
-
-  {% if graded %}
-  <div class="d-flex flex-wrap gap-2 mb-3" id="reviewFilters">
-    <button type="button" class="filter-chip active" data-filter="all">All Questions ({{ graded|length }})</button>
-    <button type="button" class="filter-chip" data-filter="correct">Correct Only</button>
-    <button type="button" class="filter-chip" data-filter="wrong">Incorrect Only</button>
+  <div class="pm-row">
+    <a href="{% url 'domain_result_history' %}" class="btn ghost sm">All Test Results</a>
+    <a href="{% url 'start_test' domain.DomainID %}" class="btn ghost sm">Retake</a>
+    <a href="{% url 'generate_roadmap' domain_id=domain.DomainID %}" class="btn sm">
+      Generate Roadmap
+      <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
   </div>
+</div>
 
+<div class="card" style="text-align:center;margin-bottom:20px;padding:28px;">
+  <span class="chip {% if score >= 60 %}ok{% elif score >= 40 %}warn{% else %}bad{% endif %}" style="margin-bottom:10px;">
+    {% if score >= 60 %}Expert / Intermediate Ready{% elif score >= 40 %}Intermediate Track{% else %}Beginner Track{% endif %}
+  </span>
+  <div style="font-family:var(--font-head);font-size:48px;font-weight:700;margin:6px 0;">{{ score }} / 100</div>
+  <div class="bar" style="max-width:340px;margin:10px auto 0;height:8px;"><i style="width:{{ score }}%;"></i></div>
+</div>
+
+{% if graded %}
+<div class="tools">
+  <div class="seg" id="reviewFilters">
+    <span class="pill"></span>
+    <button type="button" class="on" data-filter="all">All Questions ({{ graded|length }})</button>
+    <button type="button" data-filter="correct">Correct Only</button>
+    <button type="button" data-filter="wrong">Incorrect Only</button>
+  </div>
+</div>
+
+<div class="pm-stack">
   {% for q in graded %}
-  <div class="card p-4 mb-3 review-card" data-correct="{{ q.is_correct|yesno:'true,false' }}">
-    <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
-      <p class="fw-bold mb-0">{{ forloop.counter }}. {{ q.text }}</p>
-      <span class="badge {% if q.is_correct %}text-bg-success{% else %}text-bg-danger{% endif %}">
+  <div class="card review-card" data-correct="{{ q.is_correct|yesno:'true,false' }}">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+      <b style="font-size:15.5px;">{{ forloop.counter }}. {{ q.text }}</b>
+      <span class="chip {% if q.is_correct %}ok{% else %}bad{% endif %}" style="flex:none;height:26px;font-size:12px;">
         {% if q.is_correct %}Correct{% else %}Incorrect{% endif %}
       </span>
     </div>
 
-    <div class="option-review {% if q.selected == 'A' and not q.is_correct and q.correct != 'A' %}wrong{% elif q.correct == 'A' %}correct{% endif %}">
-      <strong>A.</strong> {{ q.options.A }} {% if q.selected == 'A' %}<span class="badge text-bg-secondary ms-2">Your pick</span>{% endif %}
+    <div class="pm-opt-review {% if q.selected == 'A' and not q.is_correct and q.correct != 'A' %}wrong{% elif q.correct == 'A' %}correct{% endif %}">
+      <span><b>A.</b> {{ q.options.A }}</span>
+      {% if q.selected == 'A' %}<span class="chip" style="height:22px;font-size:11.5px;">Your pick</span>{% endif %}
     </div>
-    <div class="option-review {% if q.selected == 'B' and not q.is_correct and q.correct != 'B' %}wrong{% elif q.correct == 'B' %}correct{% endif %}">
-      <strong>B.</strong> {{ q.options.B }} {% if q.selected == 'B' %}<span class="badge text-bg-secondary ms-2">Your pick</span>{% endif %}
+    <div class="pm-opt-review {% if q.selected == 'B' and not q.is_correct and q.correct != 'B' %}wrong{% elif q.correct == 'B' %}correct{% endif %}">
+      <span><b>B.</b> {{ q.options.B }}</span>
+      {% if q.selected == 'B' %}<span class="chip" style="height:22px;font-size:11.5px;">Your pick</span>{% endif %}
     </div>
-    <div class="option-review {% if q.selected == 'C' and not q.is_correct and q.correct != 'C' %}wrong{% elif q.correct == 'C' %}correct{% endif %}">
-      <strong>C.</strong> {{ q.options.C }} {% if q.selected == 'C' %}<span class="badge text-bg-secondary ms-2">Your pick</span>{% endif %}
+    <div class="pm-opt-review {% if q.selected == 'C' and not q.is_correct and q.correct != 'C' %}wrong{% elif q.correct == 'C' %}correct{% endif %}">
+      <span><b>C.</b> {{ q.options.C }}</span>
+      {% if q.selected == 'C' %}<span class="chip" style="height:22px;font-size:11.5px;">Your pick</span>{% endif %}
     </div>
-    <div class="option-review {% if q.selected == 'D' and not q.is_correct and q.correct != 'D' %}wrong{% elif q.correct == 'D' %}correct{% endif %}">
-      <strong>D.</strong> {{ q.options.D }} {% if q.selected == 'D' %}<span class="badge text-bg-secondary ms-2">Your pick</span>{% endif %}
+    <div class="pm-opt-review {% if q.selected == 'D' and not q.is_correct and q.correct != 'D' %}wrong{% elif q.correct == 'D' %}correct{% endif %}">
+      <span><b>D.</b> {{ q.options.D }}</span>
+      {% if q.selected == 'D' %}<span class="chip" style="height:22px;font-size:11.5px;">Your pick</span>{% endif %}
     </div>
 
     {% if q.explanation %}
-    <div class="explanation-box mt-2">
-      <strong>Explanation:</strong> {{ q.explanation }}
+    <div class="pm-explain">
+      <b>Explanation:</b> {{ q.explanation }}
     </div>
     {% endif %}
   </div>
   {% endfor %}
-  {% endif %}
 </div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
 <script>
-document.querySelectorAll("#reviewFilters .filter-chip").forEach(chip => {
-  chip.addEventListener("click", () => {
-    document.querySelectorAll("#reviewFilters .filter-chip").forEach(c => c.classList.remove("active"));
-    chip.classList.add("active");
-    const mode = chip.getAttribute("data-filter");
-    document.querySelectorAll(".review-card").forEach(card => {
-      const ok = card.getAttribute("data-correct") === "true";
-      const show = mode === "all" || (mode === "correct" && ok) || (mode === "wrong" && !ok);
-      card.classList.toggle("d-none", !show);
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("#reviewFilters button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-filter");
+      document.querySelectorAll(".review-card").forEach((card) => {
+        const isCorrect = card.getAttribute("data-correct") === "true";
+        const show = mode === "all" || (mode === "correct" && isCorrect) || (mode === "wrong" && !isCorrect);
+        card.classList.toggle("pm-hidden", !show);
+      });
     });
   });
 });

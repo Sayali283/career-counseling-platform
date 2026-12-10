@@ -1,256 +1,251 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Dashboard | CareerPath AI{% endblock %}
-{% block page_heading %}Dashboard Overview{% endblock %}
+{% block title %}Dashboard | Path Mentor{% endblock %}
 
 {% block content %}
-<div class="fade-in-up">
-    <!-- Hero Banner + Next Recommended Action -->
-    <div class="card p-4 mb-4" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(6, 182, 212, 0.14));">
-        <div class="row align-items-center g-3">
-            <div class="col-lg-8">
-                <span class="badge rounded-pill text-bg-primary mb-2">Welcome back, {{ request.user.full_name|default:request.user.username }}</span>
-                <h2 class="fw-bold mb-1">{{ next_step.title }}</h2>
-                <p class="text-muted mb-3">{{ next_step.desc }}</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <a href="{% url next_step.url_name %}" class="btn btn-brand">
-                        <i class="{{ next_step.icon }} me-2"></i>{{ next_step.cta }}
-                    </a>
-                    <a href="{% url 'domain_list' %}" class="btn btn-outline-primary rounded-3">
-                        <i class="fas fa-layer-group me-1"></i> Explore All Domains
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="p-3 rounded-4" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="small fw-semibold text-muted">Journey Completion</span>
-                        <span class="fw-bold">{{ done_count }}/5 Tasks</span>
-                    </div>
-                    <div class="progress mb-2" style="height: 10px;">
-                        <div class="progress-bar" role="progressbar"
-                             style="width: {{ progress_pct }}%; background: var(--brand-gradient);"></div>
-                    </div>
-                    <div class="d-flex justify-content-between small text-muted">
-                        <span>{{ progress_pct }}% Complete</span>
-                        <a href="{% url 'progress' %}" class="text-decoration-none">Details →</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- Hero Banner Card -->
+<section class="card banner">
+  <div>
+    <span class="chip brand">
+      <svg class="i" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
+      Career guidance, simplified
+    </span>
+    <h1>Don't guess your career.<br><span class="grad">Map it.</span></h1>
+    <div class="kicker">Built for future <span class="rot">Web Developers</span></div>
+    <p class="lead">
+      <b>Welcome back, {{ request.user.full_name|default:request.user.username }}.</b>
+      Your next step: <b>{{ next_step.title|lower }}</b>. {{ next_step.desc }}
+    </p>
+    <div class="acts">
+      <a href="{% url next_step.url_name %}" class="btn">
+        {{ next_step.cta }}
+        <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a href="{% url 'roadmap' %}" class="btn ghost">View roadmap</a>
     </div>
-
-    <!-- KPI Row -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-xl-3">
-            <div class="kpi-tile">
-                <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.16); color: #818cf8;">
-                    <i class="fas fa-compass"></i>
-                </div>
-                <div>
-                    <div class="fs-4 fw-bold" data-count-to="{{ recommended_domains|length }}">{{ recommended_domains|length }}</div>
-                    <div class="small text-muted">Top Matches</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="kpi-tile">
-                <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.16); color: #22d3ee;">
-                    <i class="fas fa-brain"></i>
-                </div>
-                <div>
-                    <div class="fs-4 fw-bold" data-count-to="{{ tests_taken_count }}">{{ tests_taken_count }}</div>
-                    <div class="small text-muted">Skill Tests Taken</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="kpi-tile">
-                <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.16); color: #34d399;">
-                    <i class="fas fa-map-signs"></i>
-                </div>
-                <div>
-                    <div class="fs-4 fw-bold" data-count-to="{{ saved_roadmaps|length }}">{{ saved_roadmaps|length }}</div>
-                    <div class="small text-muted">Active Roadmaps</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-xl-3">
-            <div class="kpi-tile">
-                <div class="kpi-icon" style="background: rgba(245, 158, 11, 0.16); color: #fbbf24;">
-                    <i class="fas fa-file-alt"></i>
-                </div>
-                <div>
-                    <div class="fs-4 fw-bold" data-count-to="{{ resume_count }}">{{ resume_count }}</div>
-                    <div class="small text-muted">Saved Resumes</div>
-                </div>
-            </div>
-        </div>
+    <div class="mini">
+      <span>{{ done_count }} of 5 steps done</span>
+      <div class="bar"><i style="width:{{ progress_pct }}%"></i></div>
     </div>
+  </div>
 
-    <!-- Recommended Domains + Recent Scores -->
-    <div class="row g-4 mb-4">
-        <div class="col-lg-7">
-            <div class="card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0"><i class="fas fa-star text-warning me-2"></i>Recommended Domains</h5>
-                    <a href="{% url 'interest_questions' %}" class="btn btn-sm btn-outline-primary rounded-pill">
-                        {% if recommended_domains %}Retake Quiz{% else %}Take Quiz{% endif %}
-                    </a>
-                </div>
-                {% if recommended_domains %}
-                <div class="row g-3">
-                    {% for domain in recommended_domains %}
-                    <div class="col-md-4">
-                        <div class="p-3 rounded-4 h-100 d-flex flex-column justify-content-between text-center"
-                             style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
-                            <img src="{% static 'images/icons/' %}{{ domain.icon_file }}"
-                                 alt="{{ domain.DomainName }}"
-                                 class="mx-auto mb-2"
-                                 style="height: 46px; width: 46px; object-fit: contain;"
-                                 onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
-                            <div class="fw-semibold small mb-2">{{ domain.DomainName }}</div>
-                            <a href="{% url 'start_test' domain.DomainID %}" class="btn btn-sm btn-outline-primary w-100">Skill Test</a>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="text-center py-4">
-                    <p class="text-muted mb-3">Complete the 25-question Interest Quiz to get personalized domain matches.</p>
-                    <a href="{% url 'interest_questions' %}" class="btn btn-brand btn-sm">Start Interest Quiz</a>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="col-lg-5">
-            <div class="card p-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0"><i class="fas fa-chart-bar text-info me-2"></i>Recent Skill Scores</h5>
-                    <a href="{% url 'domain_result_history' %}" class="small text-decoration-none">View all →</a>
-                </div>
-                {% if recent_tests %}
-                <div class="d-flex flex-column gap-3">
-                    {% for res in recent_tests %}
-                    <div>
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="fw-semibold">{{ res.domain.DomainName }}</span>
-                            <span class="badge {% if res.score >= 60 %}text-bg-success{% elif res.score >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
-                                {{ res.score }}%
-                            </span>
-                        </div>
-                        <div class="progress" style="height: 7px;">
-                            <div class="progress-bar {% if res.score >= 60 %}bg-success{% elif res.score >= 40 %}bg-warning{% else %}bg-danger{% endif %}"
-                                 style="width: {{ res.score }}%;"></div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="text-center py-4">
-                    <p class="text-muted mb-3">No domain assessments recorded yet.</p>
-                    <a href="{% url 'domain_list' %}" class="btn btn-outline-primary btn-sm">Take Your First Skill Test</a>
-                </div>
-                {% endif %}
-            </div>
-        </div>
+  <div class="art">
+    <svg viewBox="0 0 560 380" role="img" aria-label="Illustration of a mentor helping a student climb steps toward a flag">
+      <defs>
+        <linearGradient id="st" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27b4c6"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
+        <radialGradient id="gl"><stop offset="0" stop-color="#35bfd3" stop-opacity=".45"/><stop offset="1" stop-color="#35bfd3" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="300" cy="200" r="190" fill="url(#gl)"/>
+      <path d="M205 150C262 84 402 30 498 66" fill="none" stroke="#9bdc5c" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 12"/>
+      <g>
+        <rect x="30" y="306" width="150" height="74" rx="14" fill="url(#st)"/><rect x="30" y="306" width="150" height="9" rx="4.5" fill="#fff" opacity=".35"/>
+        <rect x="130" y="262" width="150" height="118" rx="14" fill="url(#st)"/><rect x="130" y="262" width="150" height="9" rx="4.5" fill="#fff" opacity=".35"/>
+        <rect x="230" y="218" width="150" height="162" rx="14" fill="url(#st)"/><rect x="230" y="218" width="150" height="9" rx="4.5" fill="#fff" opacity=".35"/>
+        <rect x="330" y="174" width="150" height="206" rx="14" fill="url(#st)"/><rect x="330" y="174" width="150" height="9" rx="4.5" fill="#fff" opacity=".35"/>
+        <rect x="430" y="130" width="120" height="250" rx="14" fill="url(#st)"/><rect x="430" y="130" width="120" height="9" rx="4.5" fill="#fff" opacity=".35"/>
+      </g>
+      <path d="M498 130V58" stroke="#f2b632" stroke-width="5" stroke-linecap="round"/><path d="M501 58L546 72L501 90Z" fill="#f2b632"/>
+      <g class="layer">
+        <path d="M196 226L190 262M214 226L222 262" stroke="#13354d" stroke-width="10" stroke-linecap="round"/>
+        <rect x="181" y="178" width="14" height="38" rx="6" fill="#0f8fa3"/>
+        <rect x="191" y="174" width="28" height="56" rx="12" fill="#f2b632"/>
+        <path d="M214 190L240 168" stroke="#f2b632" stroke-width="9" stroke-linecap="round"/><circle cx="243" cy="165" r="5.5" fill="#f1c9a5"/>
+        <circle cx="205" cy="158" r="14" fill="#f1c9a5"/><path d="M191 156a14 14 0 0128 -2c-6-7-20-8-28 2z" fill="#2b1d16"/>
+      </g>
+      <g class="layer">
+        <path d="M396 140L390 176M414 140L422 176" stroke="#0b2a40" stroke-width="10" stroke-linecap="round"/>
+        <rect x="391" y="92" width="28" height="56" rx="12" fill="#e9f6f9"/><rect x="391" y="92" width="28" height="18" rx="9" fill="#35bfd3" opacity=".9"/>
+        <path d="M395 106L356 134" stroke="#e9f6f9" stroke-width="9" stroke-linecap="round"/><circle cx="352" cy="137" r="5.5" fill="#d9a77f"/>
+        <circle cx="405" cy="76" r="14" fill="#d9a77f"/><path d="M391 74a14 14 0 0128 0c-4-8-24-8-28 0z" fill="#1c1410"/>
+      </g>
+      <path d="M330 70c0 8-6 14-14 14 8 0 14 6 14 14 0-8 6-14 14-14-8 0-14-6-14-14z" fill="#fff" opacity=".85"/>
+      <path d="M96 170c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10z" fill="#f2b632" opacity=".9"/>
+      <circle cx="75" cy="288" r="5" fill="#9bdc5c"/><circle cx="520" cy="110" r="4" fill="#fff" opacity=".8"/><circle cx="262" cy="90" r="3" fill="#fff" opacity=".8"/>
+    </svg>
+    <span class="bub b1" title="Code"><svg class="i" viewBox="0 0 24 24"><path d="M8 8l-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg></span>
+    <span class="bub b2" title="Security"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+    <div class="float f1">
+      <span class="d"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+      <div>
+        <b>{% if recommended_domains %}Top match{% else %}Explore domains{% endif %}</b>
+        {% if recommended_domains %}{{ recommended_domains.0.DomainName }}{% else %}{{ domain_count|default:25 }} tech career tracks{% endif %}
+      </div>
     </div>
-
-    <!-- Saved Roadmaps Tracker -->
-    {% if saved_roadmaps %}
-    <div class="card p-4 mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold mb-0"><i class="fas fa-route text-success me-2"></i>Your Active Roadmaps</h5>
-            <a href="{% url 'roadmap' %}" class="small text-decoration-none">Open Roadmap View →</a>
-        </div>
-        <div class="row g-3">
-            {% for rm in saved_roadmaps %}
-            <div class="col-md-6 col-xl-3">
-                <a href="{% url 'roadmap' %}?domain={{ rm.domain.DomainID }}" class="text-decoration-none" style="color: inherit;">
-                    <div class="p-3 rounded-4 pro-card-hover" style="background: var(--bg-elevated); border: 1px solid var(--border-subtle);">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="fw-bold small">{{ rm.domain.DomainName }}</span>
-                            <span class="badge text-bg-secondary">{{ rm.get_level_display }}</span>
-                        </div>
-                        <div class="progress mb-1" style="height: 6px;">
-                            <div class="progress-bar bg-success" style="width: {{ rm.pct }}%;"></div>
-                        </div>
-                        <div class="small text-muted">{{ rm.completed_steps }}/{{ rm.total_steps }} milestones</div>
-                    </div>
-                </a>
-            </div>
-            {% endfor %}
-        </div>
+    <div class="float f3">
+      <span class="d"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div><b>{{ done_count }} of 5</b>steps complete</div>
     </div>
-    {% endif %}
+  </div>
+</section>
 
-    <!-- Quick Module Grid -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <a href="{% url 'resume_builder:resume_list' %}" class="text-decoration-none">
-                <div class="card pro-card-hover p-3 h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="kpi-icon" style="background: rgba(99, 102, 241, 0.14); color: #818cf8;"><i class="fas fa-file-pdf"></i></div>
-                        <div>
-                            <div class="fw-bold">Resume Builder</div>
-                            <div class="small text-muted">{{ resume_count }} resume{{ resume_count|pluralize }} • ATS PDF export</div>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a href="{% url 'chatbot_page' %}" class="text-decoration-none">
-                <div class="card pro-card-hover p-3 h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="kpi-icon" style="background: rgba(6, 182, 212, 0.14); color: #22d3ee;"><i class="fas fa-robot"></i></div>
-                        <div>
-                            <div class="fw-bold">AI Career Counselor</div>
-                            <div class="small text-muted">{{ chat_count }} chat thread{{ chat_count|pluralize }} • Gemini powered</div>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-4">
-            <a href="{% url 'jobs_page' %}" class="text-decoration-none">
-                <div class="card pro-card-hover p-3 h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="kpi-icon" style="background: rgba(16, 185, 129, 0.14); color: #34d399;"><i class="fas fa-briefcase"></i></div>
-                        <div>
-                            <div class="fw-bold">Live Job Search</div>
-                            <div class="small text-muted">Curated roles &amp; internships</div>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    <div class="text-center">
-        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#contactModal">
-            <i class="fas fa-life-ring me-1"></i> Contact Support
-        </button>
-    </div>
+<!-- Stats Strip -->
+<div class="stats">
+  <a href="{% url 'domain_list' %}" class="card stat lift" style="color:inherit;text-decoration:none;">
+    <span class="d"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
+    <div><b data-count="{{ domain_count|default:25 }}">{{ domain_count|default:25 }}</b><span class="l">Career domains</span></div>
+  </a>
+  <a href="{% url 'courses' %}" class="card stat lift" style="color:inherit;text-decoration:none;">
+    <span class="d"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span>
+    <div><b data-count="{{ course_count|default:124 }}">{{ course_count|default:124 }}</b><span class="l">Curated courses</span></div>
+  </a>
+  <a href="{% url 'resume_builder:resume_list' %}" class="card stat lift" style="color:inherit;text-decoration:none;">
+    <span class="d"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span>
+    <div><b data-count="{{ resume_count|default:0 }}">{{ resume_count|default:0 }}</b><span class="l">Saved resumes</span></div>
+  </a>
+  <a href="{% url 'domain_result_history' %}" class="card stat lift" style="color:inherit;text-decoration:none;">
+    <span class="d"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
+    <div><b data-count="{{ tests_taken_count|default:0 }}">{{ tests_taken_count|default:0 }}</b><span class="l">Skill tests taken</span></div>
+  </a>
 </div>
 
-<!-- Support Modal -->
-<div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content rounded-4" style="background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-subtle);">
-            <div class="modal-header border-bottom" style="border-color: var(--border-subtle) !important;">
-                <h5 class="modal-title" id="contactModalLabel">Need Help?</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center py-4">
-                <p class="text-muted">If you're experiencing any issues, feel free to contact support:</p>
-                <a href="mailto:noreplycareercounseling@gmail.com" class="btn btn-brand">
-                    <i class="fas fa-envelope me-2"></i>Email Support
-                </a>
-            </div>
-        </div>
-    </div>
+<!-- Infinite Domain Marquee -->
+{% if all_domains %}
+<div class="card marquee" aria-label="Career domains">
+  <div class="track">
+    {% for d in all_domains %}
+      <a href="{% url 'start_test' d.DomainID %}" class="mchip">
+        <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        {{ d.DomainName }}
+      </a>
+    {% endfor %}
+    {% for d in all_domains %}
+      <a href="{% url 'start_test' d.DomainID %}" class="mchip">
+        <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        {{ d.DomainName }}
+      </a>
+    {% endfor %}
+  </div>
 </div>
+{% endif %}
+
+<!-- Journey Checklist + Conic Ring -->
+<div class="hero">
+  <div class="card">
+    <h2 style="font-size:18px">Your journey</h2>
+    <div class="journey">
+      <a href="{% url 'profile' %}" class="step {% if progress.profile_complete %}done{% else %}now{% endif %}">
+        <span class="dot">{% if progress.profile_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}1{% endif %}</span>
+        <span><b>Complete your profile</b><span>Add marks, stream and resume</span></span>
+      </a>
+      <a href="{% url 'interest_questions' %}" class="step {% if progress.test_complete %}done{% elif progress.profile_complete %}now{% endif %}">
+        <span class="dot">{% if progress.test_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}2{% endif %}</span>
+        <span><b>Take the interest test</b><span>25 balanced career questions</span></span>
+      </a>
+      <a href="{% if recommended_domains %}{% url 'interest_result' %}{% else %}{% url 'domain_list' %}{% endif %}" class="step {% if progress.domain_complete %}done{% elif progress.test_complete %}now{% endif %}">
+        <span class="dot">{% if progress.domain_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}3{% endif %}</span>
+        <span><b>Test a matching domain</b><span>Validate technical skill depth</span></span>
+      </a>
+      <a href="{% url 'roadmap' %}" class="step {% if progress.roadmap_complete %}done{% elif progress.domain_complete %}now{% endif %}">
+        <span class="dot">{% if progress.roadmap_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}4{% endif %}</span>
+        <span><b>Open your roadmap</b><span>Track milestones at your level</span></span>
+      </a>
+      <a href="{% url 'resume_builder:resume_list' %}" class="step {% if resume_count > 0 or progress.courses_complete %}done{% elif progress.roadmap_complete %}now{% endif %}">
+        <span class="dot">{% if resume_count > 0 or progress.courses_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}5{% endif %}</span>
+        <span><b>Build your resume &amp; learn</b><span>Choose a template &amp; export PDF</span></span>
+      </a>
+    </div>
+  </div>
+
+  <a href="{% url 'progress' %}" class="card lift ringwrap">
+    <div class="ring" style="--p:{{ progress_pct }}"><b>{{ progress_pct }}%</b></div>
+    <div>
+      <h3 style="font-size:16px">Journey complete</h3>
+      <p style="color:var(--ink-2);font-size:14px;margin-top:4px;">{{ done_count }} of 5 milestones completed. Click to manage checklist.</p>
+    </div>
+  </a>
+</div>
+
+<!-- Top Recommended Matches (or Featured Domains) -->
+<div class="head" style="margin-top:26px;margin-bottom:14px">
+  <div>
+    <h2 style="font-size:20px">{% if recommended_domains %}Your top matches{% else %}Featured domains{% endif %}</h2>
+    <p>{% if recommended_domains %}Based on your latest Interest Quiz answers.{% else %}Take the interest test to personalize these matches.{% endif %}</p>
+  </div>
+  <a href="{% url 'domain_list' %}" class="btn ghost sm">All {{ domain_count|default:25 }} Domains</a>
+</div>
+
+<div class="grid g3">
+  {% if recommended_domains %}
+    {% for domain in recommended_domains %}
+    <a href="{% url 'start_test' domain.DomainID %}" class="card lift" style="text-align:left;color:inherit;text-decoration:none;display:flex;flex-direction:column;">
+      <div style="display:flex;gap:12px;align-items:center">
+        <span class="tile">
+          <img src="{% static 'images/icons/' %}{{ domain.icon_file }}" alt="{{ domain.DomainName }}" style="width:28px;height:28px;object-fit:contain;" onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+        </span>
+        <div>
+          <h3 style="font-size:16px">{{ domain.DomainName }}</h3>
+          <span class="chip brand" style="height:24px;margin-top:4px">Match #{{ forloop.counter }}</span>
+        </div>
+      </div>
+      <div class="match">
+        <span>Priority #{{ forloop.counter }}</span>
+        <div class="bar"><i style="width:{% if forloop.counter == 1 %}92{% elif forloop.counter == 2 %}80{% else %}68{% endif %}%"></i></div>
+      </div>
+      <p style="margin:12px 0;color:var(--ink-2);font-size:14px;">Benchmark your knowledge with randomized domain MCQs and generate a roadmap.</p>
+      <span class="arrow" style="margin-top:auto;">Start skill test <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    {% endfor %}
+  {% else %}
+    {% for domain in all_domains|slice:":3" %}
+    <a href="{% url 'start_test' domain.DomainID %}" class="card lift" style="text-align:left;color:inherit;text-decoration:none;display:flex;flex-direction:column;">
+      <div style="display:flex;gap:12px;align-items:center">
+        <span class="tile">
+          <img src="{% static 'images/icons/' %}{{ domain.icon_file }}" alt="{{ domain.DomainName }}" style="width:28px;height:28px;object-fit:contain;" onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
+        </span>
+        <div>
+          <h3 style="font-size:16px">{{ domain.DomainName }}</h3>
+          <span class="chip" style="height:24px;margin-top:4px">Popular Track</span>
+        </div>
+      </div>
+      <p style="margin:12px 0;color:var(--ink-2);font-size:14px;">Explore skill assessments and curated learning milestones for {{ domain.DomainName }}.</p>
+      <span class="arrow" style="margin-top:auto;">Start skill test <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    {% endfor %}
+  {% endif %}
+</div>
+
+{% if recent_tests or saved_roadmaps %}
+<div class="pm-grid-2" style="margin-top:24px;">
+  {% if recent_tests %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="font-size:17px;">Recent Skill Scores</h3>
+      <a href="{% url 'domain_result_history' %}" style="font-size:13px;font-weight:600;">View all &rarr;</a>
+    </div>
+    <div class="pm-stack" style="gap:12px;">
+      {% for res in recent_tests %}
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin-bottom:5px;">
+          <b>{{ res.domain.DomainName }}</b>
+          <span class="chip {% if res.score >= 60 %}ok{% elif res.score >= 40 %}warn{% else %}bad{% endif %}" style="height:24px;font-size:12px;">{{ res.score }}%</span>
+        </div>
+        <div class="bar" style="margin-top:0;"><i style="width:{{ res.score }}%;"></i></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if saved_roadmaps %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 style="font-size:17px;">Your Active Roadmaps</h3>
+      <a href="{% url 'roadmap' %}" style="font-size:13px;font-weight:600;">Open roadmaps &rarr;</a>
+    </div>
+    <div class="pm-stack" style="gap:10px;">
+      {% for rm in saved_roadmaps %}
+      <a href="{% url 'roadmap' %}?domain={{ rm.domain.DomainID }}" class="step" style="background:var(--surface-2);border-radius:12px;">
+        <span style="flex:1;">
+          <b>{{ rm.domain.DomainName }} ({{ rm.get_level_display }})</b>
+          <span>{{ rm.completed_steps }} / {{ rm.total_steps }} milestones done</span>
+          <div class="bar" style="margin-top:6px;"><i style="width:{{ rm.pct }}%;"></i></div>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

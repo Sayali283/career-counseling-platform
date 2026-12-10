@@ -1,103 +1,62 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
+{% block title %}Personal Information | Path Mentor{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="progress mb-3" style="height: 8px;">
-                <div class="progress-bar" role="progressbar" style="width: 25%;" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
-            </div>
-            {% if resume %}
-            <ul class="nav nav-pills mb-3 gap-2">
-                <li class="nav-item"><a class="nav-link active" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a></li>
-            </ul>
-            {% endif %}
-
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        {% if resume %}Edit{% else %}Step 1:{% endif %} Personal Information
-                    </h4>
-                    <small>Basic details for your resume</small>
-                </div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-                        {% if form.errors %}
-                        <div class="alert alert-danger">
-                            <strong>Please fix the following errors:</strong>
-                            {{ form.errors }}
-                        </div>
-                        {% endif %}
-
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="mb-3">
-                                    <label class="form-label">Full Name *</label>
-                                    {{ form.full_name }}
-                                    {% if form.full_name.errors %}
-                                    <div class="text-danger">{{ form.full_name.errors }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Email Address *</label>
-                                    {{ form.email }}
-                                    {% if form.email.errors %}
-                                    <div class="text-danger">{{ form.email.errors }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Phone Number *</label>
-                                    <div class="d-flex gap-2">
-                                        {{ form.country_code }}
-                                        {{ form.phone }}
-                                    </div>
-                                    {% if form.phone.errors %}
-                                    <div class="text-danger">{{ form.phone.errors }}</div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="d-flex justify-content-between mt-4">
-                            <a href="{% url 'resume_builder:resume_list' %}" class="btn btn-secondary">Cancel</a>
-                            <button type="submit" class="btn btn-primary">Next: Education Details →</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="head">
+  <div>
+    <h1>{% if resume %}Edit Personal Details{% else %}Step 1: Personal Information{% endif %}</h1>
+    <p>Basic contact details for your resume header.</p>
+  </div>
 </div>
 
-<style>
-    .form-control, .form-select {
-        border-radius: 6px;
-        padding: 10px;
-        border: 1px solid #ddd;
-    }
-    .form-control:focus, .form-select:focus {
-        border-color: #4d90fe;
-        box-shadow: 0 0 0 2px rgba(77, 144, 254, 0.2);
-    }
-    .progress {
-        background-color: #e9ecef;
-        border-radius: 10px;
-    }
-    .progress-bar {
-        background-color: #4d90fe;
-        border-radius: 10px;
-    }
-</style>
+<div class="bar" style="height:8px;margin-bottom:16px;"><i style="width:25%;"></i></div>
+
+{% if resume %}
+<div class="pm-wizard-tabs">
+  <a class="chip brand" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a>
+  <a class="chip" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a>
+  <a class="chip" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a>
+  <a class="chip" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a>
+</div>
+{% endif %}
+
+<div class="card" style="max-width:760px;">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="pm-alert danger">
+      <div><b>Please fix the following errors:</b> {{ form.errors }}</div>
+    </div>
+    {% endif %}
+
+    <div class="field">
+      <label for="{{ form.full_name.id_for_label }}">Full Name *</label>
+      {{ form.full_name }}
+      {% if form.full_name.errors %}<div class="pm-err">{{ form.full_name.errors|striptags }}</div>{% endif %}
+    </div>
+
+    <div class="pm-form-grid">
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">Email Address *</label>
+        {{ form.email }}
+        {% if form.email.errors %}<div class="pm-err">{{ form.email.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.phone.id_for_label }}">Phone Number *</label>
+        <div style="display:flex;gap:8px;">
+          <div style="width:120px;flex:none;">{{ form.country_code }}</div>
+          <div style="flex:1;">{{ form.phone }}</div>
+        </div>
+        {% if form.phone.errors %}<div class="pm-err">{{ form.phone.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">
+      <a href="{% url 'resume_builder:resume_list' %}" class="btn ghost">Cancel</a>
+      <button type="submit" class="btn">Next: Education Details &rarr;</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

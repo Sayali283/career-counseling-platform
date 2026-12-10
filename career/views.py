@@ -248,6 +248,8 @@ def dashboard_view(request):
 
     resume_count = Resume.objects.filter(user=user).count()
     chat_count = ChatSession.objects.filter(user=user).count()
+    all_domains = _attach_domain_icons(list(Domain.objects.all().order_by("DomainID")))
+    course_count = Course.objects.count()
 
     if not progress.profile_complete:
         next_step = {
@@ -311,6 +313,9 @@ def dashboard_view(request):
             "resume_count": resume_count,
             "chat_count": chat_count,
             "tests_taken_count": DomainTestResult.objects.filter(user=user).count(),
+            "all_domains": all_domains,
+            "domain_count": len(all_domains),
+            "course_count": course_count,
             "next_step": next_step,
         },
     )

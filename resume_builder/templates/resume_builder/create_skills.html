@@ -1,136 +1,98 @@
-{% extends 'base.html' %}
+{% extends "base.html" %}
 {% load static %}
 
+{% block title %}Skills &amp; Projects | Path Mentor{% endblock %}
+
 {% block content %}
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            {% if form.errors or form.non_field_errors %}
-            <div class="alert alert-danger">
-                <h5>Please fix the errors below:</h5>
-                {{ form.non_field_errors }}
-                {{ form.errors }}
-            </div>
-            {% endif %}
-
-            <div class="progress mb-3" style="height: 8px;">
-                <div class="progress-bar" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
-            </div>
-            <ul class="nav nav-pills mb-3 gap-2">
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a></li>
-                <li class="nav-item"><a class="nav-link bg-light" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a></li>
-                <li class="nav-item"><a class="nav-link active" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a></li>
-            </ul>
-
-            <div class="card">
-                <div class="card-header bg-success text-white">
-                    <h4 class="mb-0">Step 4: Skills &amp; Achievements</h4>
-                    <small>Final step - showcase your skills, projects, and accomplishments</small>
-                </div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-
-                        <div class="mb-4">
-                            <h5>Technical Skills</h5>
-                            <div class="mb-3">
-                                <label class="form-label" for="{{ form.skills.id_for_label }}">List your skills (one per line or comma separated)</label>
-                                {{ form.skills }}
-                                <small class="form-text text-muted">Example: Python, Django, JavaScript, HTML/CSS, SQL, Git, React, AWS</small>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <h5>Projects</h5>
-                            <div class="mb-3">
-                                <label class="form-label" for="{{ form.projects.id_for_label }}">Describe your key projects (one per line)</label>
-                                {{ form.projects }}
-                                <small class="form-text text-muted">Example: Career Counseling Platform - Built with Django, Bootstrap 5, and Gemini API (https://github.com/...)</small>
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <h5>Certifications &amp; Achievements</h5>
-                            <div class="mb-3">
-                                <label class="form-label" for="{{ form.certifications.id_for_label }}">List your certifications, awards, or achievements</label>
-                                {{ form.certifications }}
-                                <small class="form-text text-muted">Example: AWS Certified Developer, Google IT Support Professional, Hackathon Winner</small>
-                            </div>
-                        </div>
-
-                        <div class="alert alert-info">
-                            <i class="fas fa-lightbulb"></i> <strong>Tip:</strong> Be specific and use action words. Quantify your achievements when possible.
-                        </div>
-
-                        <div class="d-flex justify-content-between mt-4">
-                            <a href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}" class="btn btn-secondary">← Back</a>
-                            <button type="submit" class="btn btn-success">Complete Resume 🎉</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
+<div class="head">
+  <div>
+    <h1>Step 4: Skills &amp; Achievements</h1>
+    <p>Showcase your technical skills, key projects, and certifications.</p>
+  </div>
 </div>
 
-<style>
-    .form-control {
-        border-radius: 6px;
-        padding: 12px;
-        border: 1px solid #ddd;
-        resize: vertical;
-    }
-    textarea.form-control {
-        min-height: 120px;
-    }
-    .form-control:focus {
-        border-color: #28a745;
-        box-shadow: 0 0 0 2px rgba(40, 167, 69, 0.2);
-    }
-    h5 {
-        color: #28a745;
-        border-bottom: 2px solid #28a745;
-        padding-bottom: 8px;
-        margin-bottom: 20px;
-    }
-    .progress-bar {
-        background-color: #28a745;
-    }
-</style>
+<div class="bar" style="height:8px;margin-bottom:16px;"><i style="width:100%;"></i></div>
 
+<div class="pm-wizard-tabs">
+  <a class="chip" href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}">1. Personal</a>
+  <a class="chip" href="{% url 'resume_builder:resume_education' resume_id=resume.id %}">2. Education</a>
+  <a class="chip" href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}">3. Experience</a>
+  <a class="chip brand" href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}">4. Skills</a>
+</div>
+
+<div class="card" style="max-width:820px;">
+  {% if form.errors or form.non_field_errors %}
+  <div class="pm-alert danger">
+    <div>
+      <b>Please fix the errors below:</b>
+      {{ form.non_field_errors }}
+      {{ form.errors }}
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="field">
+      <label for="{{ form.skills.id_for_label }}">Technical Skills (one per line or comma separated)</label>
+      {{ form.skills }}
+      <span style="font-size:12.5px;color:var(--ink-2);">Example: Python, Django, JavaScript, HTML/CSS, SQL, Git</span>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.projects.id_for_label }}">Key Projects (one per line)</label>
+      {{ form.projects }}
+      <span style="font-size:12.5px;color:var(--ink-2);">Example: Path Mentor Career Counseling App — Built with Django, MySQL, and Gemini AI</span>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.certifications.id_for_label }}">Certifications &amp; Achievements</label>
+      {{ form.certifications }}
+      <span style="font-size:12.5px;color:var(--ink-2);">Example: AWS Certified Developer, Google IT Support Professional</span>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">
+      <a href="{% url 'resume_builder:resume_experience' resume_id=resume.id %}" class="btn ghost">&larr; Back</a>
+      <button type="submit" class="btn good">Complete Resume &rarr;</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const textareas = document.querySelectorAll('textarea');
-    textareas.forEach(textarea => {
-        textarea.addEventListener('input', function() {
-            this.style.height = 'auto';
-            this.style.height = (this.scrollHeight) + 'px';
-        });
-        textarea.dispatchEvent(new Event('input'));
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll("textarea").forEach((textarea) => {
+    textarea.addEventListener("input", function () {
+      this.style.height = "auto";
+      this.style.height = this.scrollHeight + "px";
     });
+    textarea.dispatchEvent(new Event("input"));
+  });
 
-    function createCounter(textarea, maxChars = 1000) {
-        if (!textarea) return;
-        const counter = document.createElement('div');
-        counter.className = 'form-text text-end';
-        const span = document.createElement('span');
-        span.className = 'char-count';
-        span.textContent = '0';
-        counter.append(span, `/${maxChars} characters`);
-        textarea.parentNode.appendChild(counter);
+  function createCounter(textarea, maxChars = 1000) {
+    if (!textarea) return;
+    const counter = document.createElement("div");
+    counter.style.fontSize = "12px";
+    counter.style.color = "var(--ink-3)";
+    counter.style.textAlign = "right";
+    const span = document.createElement("span");
+    span.textContent = "0";
+    counter.append(span, `/${maxChars} characters`);
+    textarea.parentNode.appendChild(counter);
 
-        textarea.addEventListener('input', function() {
-            const count = this.value.length;
-            span.textContent = count;
-            counter.classList.toggle('text-danger', count > maxChars);
-        });
-        textarea.dispatchEvent(new Event('input'));
-    }
+    textarea.addEventListener("input", function () {
+      const count = this.value.length;
+      span.textContent = count;
+      counter.style.color = count > maxChars ? "var(--bad)" : "var(--ink-3)";
+    });
+    textarea.dispatchEvent(new Event("input"));
+  }
 
-    createCounter(document.getElementById('id_skills'));
-    createCounter(document.getElementById('id_projects'));
-    createCounter(document.getElementById('id_certifications'));
+  createCounter(document.getElementById("id_skills"));
+  createCounter(document.getElementById("id_projects"));
+  createCounter(document.getElementById("id_certifications"));
 });
 </script>
 {% endblock %}
