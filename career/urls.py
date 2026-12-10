@@ -4,7 +4,7 @@ from django.urls import include, path
 from . import views
 
 urlpatterns = [
-    path("", views.login_view, name="home"),
+    path("", views.landing_view, name="home"),
     path("login/", views.login_view, name="login"),
     path("accounts/login/", views.login_view, name="account_login"),
     path(

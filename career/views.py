@@ -198,6 +198,110 @@ def terms_view(request):
     return render(request, "terms.html")
 
 
+LANDING_STREAMS = [
+    "BCA",
+    "BSc IT",
+    "BSc Computer Science",
+    "BTech Computer Science",
+    "BTech IT",
+    "BE Computer Science",
+    "BE IT",
+    "BSc Data Science",
+    "BSc AI & ML",
+    "BSc Cybersecurity",
+    "BCom",
+    "BBA",
+    "BMS",
+    "BA",
+]
+
+LANDING_DEFAULT_DOMAINS = [
+    "Software Developer",
+    "Web Development",
+    "AI & ML",
+    "Data Science & Analytics",
+    "Cybersecurity",
+    "Cloud Computing",
+    "Cloud Security",
+    "DevOps",
+    "Mobile App Development",
+    "Game Development",
+    "UI/UX Design",
+    "Blockchain",
+    "Big Data Engineering",
+    "DBMS",
+    "Computer Networking",
+    "Embedded Systems",
+    "Internet of Things",
+    "Robotics",
+    "VLSI / Chip Design",
+    "AR / VR Development",
+    "Digital Marketing",
+    "Business Analysis",
+    "IT Project Management",
+    "Software Testing",
+    "Technical Support",
+]
+
+LANDING_FAQS = [
+    {
+        "q": "Do I need to know my career goal already?",
+        "a": (
+            "No. The interest test is made for students who are unsure. Answer 25 questions "
+            "and it shows the three domains that fit you best, then you can explore each one."
+        ),
+    },
+    {
+        "q": "How is my roadmap level chosen?",
+        "a": (
+            "After you take a domain skill test, your score decides whether you start at the "
+            "beginner, intermediate or expert roadmap, so you never repeat what you already know."
+        ),
+    },
+    {
+        "q": "Is the AI assistant a replacement for a counselor?",
+        "a": (
+            "No. It gives quick, student-friendly guidance and ideas, but it does not replace "
+            "a professional counselor or a teacher who knows you."
+        ),
+    },
+    {
+        "q": "Which streams is it for?",
+        "a": (
+            "It is built for students in computing and related streams such as BCA, BSc IT and "
+            "BTech, and anyone curious about a technology career is welcome to try it."
+        ),
+    },
+    {
+        "q": "Can I build a resume without finishing the tests?",
+        "a": (
+            "Yes. The resume builder works on its own, so you can create and update your resume "
+            "at any time."
+        ),
+    },
+]
+
+
+@never_cache
+def landing_view(request):
+    """Render the public Path Mentor landing page."""
+    domains_qs = list(Domain.objects.all().order_by("DomainID"))
+    domain_items = (
+        [{"id": d.DomainID, "name": d.DomainName} for d in domains_qs]
+        if domains_qs
+        else [{"id": None, "name": name} for name in LANDING_DEFAULT_DOMAINS]
+    )
+    interest_q_count = InterestQuestion.objects.count() or 25
+    context = {
+        "streams_loop": LANDING_STREAMS + LANDING_STREAMS,
+        "domains": domain_items,
+        "domain_count": len(domain_items),
+        "interest_q_count": interest_q_count,
+        "faqs": LANDING_FAQS,
+    }
+    return render(request, "landing.html", context)
+
+
 # -------------------------
 # Core Pages & Profile
 # -------------------------

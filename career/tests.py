@@ -467,6 +467,31 @@ class RuntimeHardeningTests(TestCase):
             password="StrongPass987!",
         )
 
+    def test_landing_page_renders_for_anonymous_and_authenticated(self):
+        from django.contrib.auth import get_user_model
+
+        anon = self.client.get(reverse("home"))
+        self.assertEqual(anon.status_code, 200)
+        self.assertTemplateUsed(anon, "landing.html")
+        self.assertIn("no-store", anon.get("Cache-Control", ""))
+        self.assertContains(anon, "Don't guess your career.")
+        self.assertContains(anon, "Questions students ask")
+        self.assertContains(anon, reverse("signup"))
+        self.assertContains(anon, reverse("login"))
+
+        User = get_user_model()
+        user = User.objects.create_user(
+            username="landingtester",
+            email="landingtester@example.com",
+            password="StrongPassword123!",
+            full_name="Landing Tester",
+        )
+        self.client.force_login(user)
+        auth = self.client.get(reverse("home"))
+        self.assertEqual(auth.status_code, 200)
+        self.assertContains(auth, reverse("dashboard"))
+        self.assertContains(auth, "Open your dashboard")
+
     def test_auth_pages_disable_caching(self):
         for route in (reverse("home"), reverse("login"), reverse("signup")):
             res = self.client.get(route)
