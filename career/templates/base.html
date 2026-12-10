@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="{% static 'css/pathmentor.css' %}">
-  <script>try{var _t=localStorage.getItem('pm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',_t);if(innerWidth>820&&localStorage.getItem('pm-side')==='closed'){document.documentElement.classList.add('pm-side-collapsed')}}catch(e){}</script>
+  <script>try{var _t=localStorage.getItem('pm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',_t);if(innerWidth>1024&&localStorage.getItem('pm-side')==='closed'){document.documentElement.classList.add('pm-side-collapsed')}}catch(e){}</script>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -65,7 +65,7 @@
       {{ pm_initials|default:"PM" }}
     {% endif %}
   </a>
-  <form method="post" action="{% url 'logout' %}" style="margin:0;">
+  <form method="post" action="{% url 'logout' %}" class="top-logout" style="margin:0;">
     {% csrf_token %}
     <button type="submit" class="icon-btn" title="Log out" aria-label="Log out">
       <svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
@@ -75,6 +75,42 @@
 </header>
 
 <div class="side-backdrop" id="sideBackdrop"></div>
+<div class="mobile-drawer" id="mobileQuickDrawer" aria-label="Quick menu" aria-hidden="true">
+  {% if request.user.is_authenticated %}
+  <a href="{% url 'progress' %}" class="side-foot" style="margin-top:0;">
+    <b>Your journey</b>
+    <span>{{ pm_done_count|default:0 }} of 5 steps done</span>
+    <div class="bar"><i style="width:{{ pm_progress_pct|default:0 }}%"></i></div>
+  </a>
+  <div class="mobile-drawer-grid">
+    <a href="{% url 'courses' %}" class="mobile-drawer-link">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      <span>Courses</span>
+    </a>
+    <a href="{% url 'domain_result_history' %}" class="mobile-drawer-link">
+      <svg class="i" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>Scores</span>
+    </a>
+    <a href="{% url 'assessment' %}" class="mobile-drawer-link">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>Assessments</span>
+    </a>
+    <a href="{% url 'profile' %}" class="mobile-drawer-link">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0114 0"/></svg>
+      <span>Profile</span>
+    </a>
+  </div>
+  <form method="post" action="{% url 'logout' %}" style="margin:0;">
+    {% csrf_token %}
+    <button type="submit" class="btn ghost sm" style="width:100%;">Log out</button>
+  </form>
+  {% else %}
+  <div class="mobile-drawer-grid">
+    <a href="{% url 'login' %}" class="mobile-drawer-link"><span>Log in</span></a>
+    <a href="{% url 'signup' %}" class="mobile-drawer-link"><span>Sign up</span></a>
+  </div>
+  {% endif %}
+</div>
 {% include "sidebar.html" %}
 
 <div class="main">

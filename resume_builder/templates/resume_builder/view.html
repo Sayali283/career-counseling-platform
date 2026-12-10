@@ -43,7 +43,7 @@
       <div style="display:grid;gap:10px;">
         {% for education in resume.educations.all %}
         <div>
-          <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;">
             <b>{{ education.degree }}{% if education.level != 'other' %} ({{ education.get_level_display }}){% endif %}</b>
             <b>{{ education.year }}</b>
           </div>
@@ -60,7 +60,7 @@
       <div style="display:grid;gap:10px;">
         {% for experience in resume.experiences.all %}
         <div>
-          <div style="display:flex;justify-content:space-between;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;">
             <b>{{ experience.job_title }}</b>
             <b>{{ experience.start_date }} - {{ experience.end_date }}</b>
           </div>

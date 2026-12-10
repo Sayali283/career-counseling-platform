@@ -147,19 +147,25 @@
 
     const menuBtn = document.getElementById("menuBtn");
     const backdrop = document.getElementById("sideBackdrop");
-    const sideNavLinks = document.querySelectorAll("#side .nav a");
+    const mobileDrawer = document.getElementById("mobileQuickDrawer");
+    const drawerLinks = document.querySelectorAll("#mobileQuickDrawer a");
+    const isCompactViewport = () => window.innerWidth <= 1024;
 
     function closeMobileDrawer() {
       document.body.classList.remove("side-open");
       if (backdrop) backdrop.classList.remove("show");
-      if (menuBtn && window.innerWidth <= 820) {
+      if (mobileDrawer) {
+        mobileDrawer.classList.remove("show");
+        mobileDrawer.setAttribute("aria-hidden", "true");
+      }
+      if (menuBtn && isCompactViewport()) {
         menuBtn.setAttribute("aria-expanded", "false");
       }
     }
 
     function syncMenuAria() {
       if (!menuBtn) return;
-      if (window.innerWidth <= 820) {
+      if (isCompactViewport()) {
         menuBtn.setAttribute("aria-expanded", String(document.body.classList.contains("side-open")));
       } else {
         closeMobileDrawer();
@@ -170,10 +176,14 @@
 
     if (menuBtn) {
       menuBtn.addEventListener("click", () => {
-        if (window.innerWidth <= 820) {
+        if (isCompactViewport()) {
           const opening = !document.body.classList.contains("side-open");
           document.body.classList.toggle("side-open", opening);
           if (backdrop) backdrop.classList.toggle("show", opening);
+          if (mobileDrawer) {
+            mobileDrawer.classList.toggle("show", opening);
+            mobileDrawer.setAttribute("aria-hidden", String(!opening));
+          }
           menuBtn.setAttribute("aria-expanded", String(opening));
         } else {
           const collapsed = document.documentElement.classList.toggle("pm-side-collapsed");
@@ -189,9 +199,9 @@
     if (backdrop) {
       backdrop.addEventListener("click", closeMobileDrawer);
     }
-    sideNavLinks.forEach((link) => {
+    drawerLinks.forEach((link) => {
       link.addEventListener("click", () => {
-        if (window.innerWidth <= 820) closeMobileDrawer();
+        if (isCompactViewport()) closeMobileDrawer();
       });
     });
     document.addEventListener("keydown", (e) => {

@@ -45,15 +45,15 @@
       </div>
       <div class="field">
         <label for="{{ form.phone.id_for_label }}">Phone Number *</label>
-        <div style="display:flex;gap:8px;">
-          <div style="width:120px;flex:none;">{{ form.country_code }}</div>
-          <div style="flex:1;">{{ form.phone }}</div>
+        <div style="display:flex;gap:8px;min-width:0;">
+          <div style="width:108px;min-width:0;flex:none;">{{ form.country_code }}</div>
+          <div style="flex:1;min-width:0;">{{ form.phone }}</div>
         </div>
         {% if form.phone.errors %}<div class="pm-err">{{ form.phone.errors|striptags }}</div>{% endif %}
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px;">
       <a href="{% url 'resume_builder:resume_list' %}" class="btn ghost">Cancel</a>
       <button type="submit" class="btn">Next: Education Details &rarr;</button>
     </div>

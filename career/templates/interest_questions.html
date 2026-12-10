@@ -42,7 +42,7 @@
 
       <div class="q-nav">
         <button type="button" class="btn ghost sm" onclick="markForReview({{ question.id }})">Flag for review</button>
-        <div style="display:flex;gap:10px;margin-left:auto;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-left:auto;">
           <button type="button" class="btn ghost" onclick="stepQuestion(-1)">Back</button>
           {% if forloop.last %}
             <button type="button" id="submitBtnInline" class="btn" onclick="submitTest()">

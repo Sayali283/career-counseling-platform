@@ -41,21 +41,30 @@
     .faq-q[aria-expanded="true"] .faq-icon{transform:rotate(45deg)}
     .faq-ans{margin:0;padding:0 0 22px;color:#2c4659;line-height:1.65;font-size:16px}
     .faq-ans[hidden]{display:none}
+    .landing-bottom-nav{display:none}
     @media (max-width:960px){
       .hero-sec{min-height:auto!important}
+      .navlinks{gap:16px!important;font-size:14px!important}
+    }
+    @media (max-width:900px){
+      .navlinks{display:none!important}
+      .landing-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:stretch;justify-content:space-around;gap:4px;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -8px 28px rgba(11,58,91,.14)}
+      .landing-bottom-nav a{flex:1;min-width:0;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:11px;font-size:11px;font-weight:600;color:#2c4659;padding:4px 2px}
+      .landing-bottom-nav a.cta-tab{background:rgba(15,143,163,.16);color:#0b3a5b;font-weight:700}
+      .landing-bottom-nav svg{width:19px;height:19px;flex:none}
+      .landing-footer{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
     }
     @media (max-width:760px){
-      .navlinks{display:none!important}
       .nav-bar{padding:10px 12px 10px 14px!important;gap:12px!important}
       .nav-actions{gap:10px!important}
       .nav-cta{height:40px!important;padding:0 14px!important;font-size:14px!important}
       .hero-inner{padding:36px 18px 80px!important}
-      .hero-h1{font-size:40px!important}
+      .hero-h1{font-size:clamp(30px,8vw,40px)!important}
       .hero-kicker{font-size:16px!important}
       .hero-sub{font-size:16px!important}
-      .sec-h2{font-size:30px!important}
-      .cta-box{padding:48px 20px!important;border-radius:24px!important}
-      .cta-h2{font-size:30px!important}
+      .sec-h2{font-size:28px!important}
+      .cta-box{padding:44px 18px!important;border-radius:24px!important}
+      .cta-h2{font-size:28px!important}
       .float{left:0!important;top:2%!important}
       .float2{bottom:10%!important}
       .feat-grid{grid-template-columns:1fr!important}
@@ -116,7 +125,7 @@
 
     <!-- hero content -->
     <div class="hero-inner" style="position:relative;max-width:1200px;margin:0 auto;padding:56px 24px 120px;display:flex;flex-wrap:wrap;align-items:center;gap:24px">
-      <div style="flex:1 1 440px;min-width:0">
+      <div style="flex:1 1 min(440px,100%);min-width:0">
         <span class="glass" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:99px;font-size:13.5px;font-weight:600;color:#0b3a5b">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0f8fa3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
           Career guidance, simplified
@@ -137,7 +146,7 @@
         <p style="margin:26px 0 0;font-size:14px;font-weight:600;color:#2c4659">Interest test &nbsp;&middot;&nbsp; Skill tests &nbsp;&middot;&nbsp; Roadmaps &nbsp;&middot;&nbsp; Resume builder &nbsp;&middot;&nbsp; AI assistant</p>
       </div>
 
-      <div style="position:relative;flex:1 1 440px;min-width:0;max-width:600px;margin-inline:auto">
+      <div style="position:relative;flex:1 1 min(440px,100%);min-width:0;max-width:600px;margin-inline:auto">
         <svg viewBox="0 0 560 380" role="img" aria-label="Illustration of a mentor helping a student climb steps toward a flag" style="display:block;width:100%;height:auto">
           <defs>
             <linearGradient id="st1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#27b4c6"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
@@ -194,7 +203,7 @@
       <h2 class="sec-h2" style="margin:12px 0 14px;font-family:Sora,'Segoe UI',sans-serif;font-size:42px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance">Everything between "what should I study?" and "I got the job"</h2>
       <p style="margin:0;font-size:17px;line-height:1.6;color:#2c4659">One platform that guides you from your first question to your first interview.</p>
     </div>
-    <div class="feat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px">
+    <div class="feat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px">
       <article class="glass lift" style="padding:28px;border-radius:20px">
         <span class="ico" style="width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(15,143,163,.16);color:#0b3a5b"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span>
         <h3 style="margin:20px 0 8px;font-family:Sora,sans-serif;font-size:19px">Interest test</h3>
@@ -234,7 +243,7 @@
       <span style="font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#0f8fa3">How it works</span>
       <h2 class="sec-h2" style="margin:12px 0 0;font-family:Sora,'Segoe UI',sans-serif;font-size:42px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance">Four steps from confused to confident</h2>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:20px">
       <div class="glass lift" style="padding:28px;border-radius:20px">
         <span style="display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#0f8fa3,#0b3a5b);color:#fff;font-family:Sora,sans-serif;font-weight:700">1</span>
         <h3 style="margin:18px 0 8px;font-family:Sora,sans-serif;font-size:19px">Discover</h3>
@@ -278,7 +287,7 @@
 
   <!-- ============ STATS ============ -->
   <section style="position:relative;max-width:1200px;margin:0 auto;padding:0 24px 90px">
-    <div class="glass" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:36px 20px;border-radius:24px;text-align:center">
+    <div class="glass" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;padding:36px 20px;border-radius:24px;text-align:center">
       <div><div style="font-family:Sora,sans-serif;font-weight:700;font-size:48px;letter-spacing:-.03em;color:#0b3a5b">{{ domain_count }}</div><div style="color:#2c4659;font-weight:600">Career domains</div></div>
       <div><div style="font-family:Sora,sans-serif;font-weight:700;font-size:48px;letter-spacing:-.03em;color:#0b3a5b">{{ interest_q_count }}</div><div style="color:#2c4659;font-weight:600">Interest questions</div></div>
       <div><div style="font-family:Sora,sans-serif;font-weight:700;font-size:48px;letter-spacing:-.03em;color:#0b3a5b">3</div><div style="color:#2c4659;font-weight:600">Roadmap levels</div></div>
@@ -328,7 +337,7 @@
   </section>
 
   <!-- ============ FOOTER ============ -->
-  <footer style="position:relative;max-width:1200px;margin:0 auto;padding:0 24px 48px">
+  <footer class="landing-footer" style="position:relative;max-width:1200px;margin:0 auto;padding:0 24px 48px">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding-top:28px;border-top:1px solid rgba(11,58,91,.15)">
       <div style="display:flex;align-items:center;gap:10px;font-family:Sora,'Segoe UI',sans-serif;font-weight:700">
         <svg width="30" height="30" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa6b8"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient><clipPath id="lc2"><rect width="512" height="512" rx="112"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#lg2)"/><g clip-path="url(#lc2)"><path d="M70 512L256 150L442 512Z" fill="#fff"/><path d="M256 512C180 455 330 440 262 385C215 345 300 320 256 262" fill="none" stroke="#8fd14f" stroke-width="34" stroke-linecap="round"/></g><path d="M256 262V108" stroke="#f2b632" stroke-width="16" stroke-linecap="round"/><path d="M262 108L340 132L262 160Z" fill="#f2b632"/></svg>
@@ -344,6 +353,36 @@
       <p style="margin:0;font-size:14px;color:#587083">&copy; 2026 Path Mentor. Career counseling system.</p>
     </div>
   </footer>
+
+  <nav class="landing-bottom-nav" aria-label="Mobile navigation">
+    <a href="#features">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      <span>Features</span>
+    </a>
+    <a href="#how">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a4 4 0 000-8h-4a4 4 0 010-8h6"/></svg>
+      <span>How</span>
+    </a>
+    <a href="#domains">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/></svg>
+      <span>Domains</span>
+    </a>
+    <a href="#faq">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 014.9.8c0 1.6-2.4 2.1-2.4 3.4M12 17h.01"/></svg>
+      <span>FAQ</span>
+    </a>
+    {% if request.user.is_authenticated %}
+    <a href="{% url 'dashboard' %}" class="cta-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
+      <span>Dashboard</span>
+    </a>
+    {% else %}
+    <a href="{% url 'signup' %}" class="cta-tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <span>Start</span>
+    </a>
+    {% endif %}
+  </nav>
 </div>
 
 <script>

@@ -16,7 +16,7 @@
   {% endif %}
 </div>
 
-<div class="res" style="grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);">
+<div class="res res-profile">
   <div class="card" style="text-align:center;">
     <img src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
          alt="Profile Picture"
@@ -24,7 +24,7 @@
          style="width:128px;height:128px;border-radius:50%;object-fit:cover;border:2px solid var(--line);margin:0 auto 14px;display:block;"
          onerror="this.onerror=null;this.src='{% static 'images/logo.png' %}';">
     <h2 style="font-size:20px;">{{ user.full_name|default:user.username }}</h2>
-    <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 14px;">{{ user.email }}</p>
+    <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 14px;overflow-wrap:anywhere;">{{ user.email }}</p>
 
     {% if user.resume %}
     <div class="card" style="padding:12px 14px;background:var(--surface-2);text-align:left;font-size:13px;">

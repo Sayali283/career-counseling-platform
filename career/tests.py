@@ -253,6 +253,12 @@ class ProfileAndAssessmentFlowTests(TestCase):
         dash = self.client.get(reverse("dashboard"))
         self.assertEqual(dash.status_code, 200)
         self.assertContains(dash, reverse("domain_list"))
+        self.assertContains(dash, 'id="mobileQuickDrawer"')
+        self.assertContains(dash, 'class="pm-lbl-short"')
+
+        prof = self.client.get(reverse("profile"))
+        self.assertEqual(prof.status_code, 200)
+        self.assertContains(prof, 'class="res res-profile"')
 
         dom_list = self.client.get(reverse("domain_list"))
         self.assertEqual(dom_list.status_code, 200)
@@ -494,6 +500,7 @@ class RuntimeHardeningTests(TestCase):
         self.assertIn("no-store", anon.get("Cache-Control", ""))
         self.assertContains(anon, "Don't guess your career.")
         self.assertContains(anon, "Questions students ask")
+        self.assertContains(anon, 'class="landing-bottom-nav"')
         self.assertContains(anon, reverse("signup"))
         self.assertContains(anon, reverse("login"))
 

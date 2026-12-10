@@ -1,13 +1,13 @@
-<aside class="side" id="side" aria-label="Sidebar navigation">
+<aside class="side" id="side" aria-label="Primary navigation">
   <nav class="nav" id="nav" aria-label="Main">
     <div class="nav-ind" id="navInd"></div>
     <a href="{% url 'dashboard' %}" data-nav="dashboard"{% if pm_nav_section == 'dashboard' %} aria-current="page"{% endif %}>
       <svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
-      <span>Dashboard</span>
+      <span class="pm-lbl-full">Dashboard</span><span class="pm-lbl-short" aria-hidden="true">Home</span>
     </a>
     <a href="{% url 'interest_questions' %}" data-nav="test"{% if pm_nav_section == 'test' %} aria-current="page"{% endif %}>
       <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
-      <span>Interest test</span>
+      <span class="pm-lbl-full">Interest test</span><span class="pm-lbl-short" aria-hidden="true">Test</span>
     </a>
     <a href="{% url 'domain_list' %}" data-nav="domains"{% if pm_nav_section == 'domains' %} aria-current="page"{% endif %}>
       <svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
@@ -27,7 +27,7 @@
     </a>
     <a href="{% url 'chatbot_page' %}" data-nav="chat"{% if pm_nav_section == 'chat' %} aria-current="page"{% endif %}>
       <svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>
-      <span>Assistant</span>
+      <span class="pm-lbl-full">Assistant</span><span class="pm-lbl-short" aria-hidden="true">Chat</span>
     </a>
   </nav>
 

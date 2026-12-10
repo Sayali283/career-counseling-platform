@@ -32,7 +32,7 @@
     <div id="education-forms">
       {% for form in formset %}
       <div class="education-entry pm-entry" data-index="{{ forloop.counter0 }}">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
           <b>Education #<span class="entry-number">{{ forloop.counter }}</span></b>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>
@@ -83,7 +83,7 @@
       <button type="button" id="add-education" class="btn ghost sm">+ Add Another Education</button>
     </div>
 
-    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:18px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px;">
       <a href="{% url 'resume_builder:resume_edit_personal' resume_id=resume.id %}" class="btn ghost">&larr; Back</a>
       <button type="submit" class="btn">Next: Work Experience &rarr;</button>
     </div>
@@ -92,7 +92,7 @@
 
 <template id="empty-form-template">
   <div class="education-entry pm-entry" data-index="__prefix__">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
       <b>Education #<span class="entry-number">1</span></b>
       <div style="display:flex;gap:6px;">
         <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>

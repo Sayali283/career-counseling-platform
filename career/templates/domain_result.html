@@ -42,7 +42,7 @@
 <div class="pm-stack">
   {% for q in graded %}
   <div class="card review-card" data-correct="{{ q.is_correct|yesno:'true,false' }}">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;">
       <b style="font-size:15.5px;">{{ forloop.counter }}. {{ q.text }}</b>
       <span class="chip {% if q.is_correct %}ok{% else %}bad{% endif %}" style="flex:none;height:26px;font-size:12px;">
         {% if q.is_correct %}Correct{% else %}Incorrect{% endif %}

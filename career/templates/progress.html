@@ -18,7 +18,7 @@
     <h2 style="font-size:18px;">Readiness checklist</h2>
     <div class="journey" id="checklist">
       <div class="step {% if progress.profile_complete %}done{% else %}now{% endif %}" style="justify-content:space-between;">
-        <a href="{% url 'profile' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1;">
+        <a href="{% url 'profile' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1 1 190px;min-width:0;">
           <span class="dot">{% if progress.profile_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}1{% endif %}</span>
           <span><b>Complete Academic Profile</b><span>Go to Profile</span></span>
         </a>
@@ -30,7 +30,7 @@
       </div>
 
       <div class="step {% if progress.test_complete %}done{% elif progress.profile_complete %}now{% endif %}" style="justify-content:space-between;">
-        <a href="{% url 'interest_questions' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1;">
+        <a href="{% url 'interest_questions' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1 1 190px;min-width:0;">
           <span class="dot">{% if progress.test_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}2{% endif %}</span>
           <span><b>Take Interest Assessment</b><span>Find your top 3 domains</span></span>
         </a>
@@ -42,7 +42,7 @@
       </div>
 
       <div class="step {% if progress.domain_complete %}done{% elif progress.test_complete %}now{% endif %}" style="justify-content:space-between;">
-        <a href="{% url 'domain_result_history' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1;">
+        <a href="{% url 'domain_result_history' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1 1 190px;min-width:0;">
           <span class="dot">{% if progress.domain_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}3{% endif %}</span>
           <span><b>Complete Domain Skill Test</b><span>View history &amp; scores</span></span>
         </a>
@@ -54,7 +54,7 @@
       </div>
 
       <div class="step {% if progress.roadmap_complete %}done{% elif progress.domain_complete %}now{% endif %}" style="justify-content:space-between;">
-        <a href="{% url 'roadmap' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1;">
+        <a href="{% url 'roadmap' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1 1 190px;min-width:0;">
           <span class="dot">{% if progress.roadmap_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}4{% endif %}</span>
           <span><b>Generate Learning Roadmap</b><span>View milestone steps</span></span>
         </a>
@@ -66,7 +66,7 @@
       </div>
 
       <div class="step {% if progress.courses_complete %}done{% elif progress.roadmap_complete %}now{% endif %}" style="justify-content:space-between;">
-        <a href="{% url 'courses' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1;">
+        <a href="{% url 'courses' %}" style="display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;flex:1 1 190px;min-width:0;">
           <span class="dot">{% if progress.courses_complete %}<svg class="i" style="width:15px;height:15px;stroke-width:3;" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>{% else %}5{% endif %}</span>
           <span><b>Explore Recommended Courses</b><span>Browse open courses</span></span>
         </a>
