@@ -63,6 +63,7 @@
 
       <form method="POST" action="{% url 'login' %}" id="loginForm">
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url|default:'' }}">
         <div class="field">
           <label for="loginEmail">Username or Email</label>
           <input type="text" name="username" id="loginEmail" placeholder="Enter username or email" required>

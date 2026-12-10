@@ -127,13 +127,15 @@ def signup_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
 
+    next_url = _get_safe_next_url(request, "")
+
     if request.method == "POST":
         if (request.POST.get("website") or "").strip():
             logger.warning("Blocked bot signup via honeypot from IP %s", get_client_ip(request))
             return render(
                 request,
                 "signup.html",
-                {"form": CustomUserCreationForm()},
+                {"form": CustomUserCreationForm(), "next_url": next_url},
                 status=400,
             )
 
@@ -142,7 +144,7 @@ def signup_view(request):
             return render(
                 request,
                 "signup.html",
-                {"form": CustomUserCreationForm()},
+                {"form": CustomUserCreationForm(), "next_url": next_url},
                 status=429,
             )
 
@@ -151,11 +153,12 @@ def signup_view(request):
             user = form.save()
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
             messages.success(request, "Signup successful. You are now logged in.")
-            return redirect("dashboard")
+            return redirect(_get_safe_next_url(request, "dashboard"))
+        messages.warning(request, "Please fix the errors highlighted below.")
     else:
         form = CustomUserCreationForm()
 
-    return render(request, "signup.html", {"form": form})
+    return render(request, "signup.html", {"form": form, "next_url": next_url})
 
 
 @never_cache
@@ -163,6 +166,8 @@ def signup_view(request):
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
+
+    next_url = _get_safe_next_url(request, "")
 
     if request.method == "POST":
         identifier = (request.POST.get("username") or "").strip()
@@ -172,7 +177,12 @@ def login_view(request):
                 request,
                 "Too many login attempts. Please wait 5 minutes before trying again.",
             )
-            return render(request, "login.html", {"form": LoginForm()}, status=429)
+            return render(
+                request,
+                "login.html",
+                {"form": LoginForm(), "next_url": next_url},
+                status=429,
+            )
 
         password = request.POST.get("password") or ""
 
@@ -189,9 +199,9 @@ def login_view(request):
             return redirect(_get_safe_next_url(request, "dashboard"))
 
         messages.warning(request, "Invalid username/email or password.")
-        return render(request, "login.html", {"form": LoginForm()})
+        return render(request, "login.html", {"form": LoginForm(), "next_url": next_url})
 
-    return render(request, "login.html", {"form": LoginForm()})
+    return render(request, "login.html", {"form": LoginForm(), "next_url": next_url})
 
 
 def logout_view(request):

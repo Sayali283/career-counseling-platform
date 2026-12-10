@@ -50,9 +50,21 @@
 
       <form method="POST" action="{% url 'signup' %}" id="signupForm" novalidate>
         {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url|default:'' }}">
+        {% if form.non_field_errors %}
+          <div class="pm-alert danger" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
         <div style="position:absolute;left:-9999px;" aria-hidden="true">
           <label for="id_website">Website</label>
           <input type="text" id="id_website" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="id_full_name">Full Name</label>
+          <input type="text" id="id_full_name" name="full_name" value="{{ form.full_name.value|default_if_none:'' }}" placeholder="Enter your full name" required pattern="[A-Za-z\s.'-]+" title="Use letters, spaces, periods, apostrophes, or hyphens.">
+          {% for error in form.full_name.errors %}
+            <div class="pm-err">{{ error }}</div>
+          {% endfor %}
         </div>
 
         <div class="field">
@@ -140,6 +152,9 @@ pwInput.addEventListener("input", () => {
   strengthBar.style.width = `${pct}%`;
   strengthBar.style.background = score <= 2 ? "var(--bad)" : score <= 4 ? "var(--warn)" : "var(--good)";
   strengthText.textContent = score === 5 ? "Strong password" : "Use 8+ chars with uppercase, lowercase, number, and symbol.";
+  if (confirmInput.value) {
+    confirmInput.setCustomValidity(val !== confirmInput.value ? "Passwords do not match" : "");
+  }
 });
 
 confirmInput.addEventListener("input", function () {

@@ -65,6 +65,24 @@ class HealthAndAuthTests(TestCase):
         self.assertTrue(favicon["Location"].endswith("/static/favicon.ico"))
 
     def test_signup_creates_profile_and_progress(self):
+        page = self.client.get(reverse("signup"))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'name="full_name"')
+        self.assertContains(page, 'name="username"')
+        self.assertContains(page, 'name="email"')
+
+        invalid = self.client.post(
+            reverse("signup"),
+            {
+                "username": "missingname",
+                "email": "missingname@example.com",
+                "password1": "ValidPass!99",
+                "password2": "ValidPass!99",
+            },
+        )
+        self.assertEqual(invalid.status_code, 200)
+        self.assertContains(invalid, "This field is required.")
+
         res = self.client.post(
             reverse("signup"),
             {
