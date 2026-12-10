@@ -5,8 +5,15 @@ import random
 import re
 from collections import Counter
 
-import joblib
-import numpy as np
+try:
+    import joblib
+except ImportError:
+    joblib = None
+
+try:
+    import numpy as np
+except ImportError:
+    np = None
 import requests
 from django.conf import settings
 from django.contrib import messages
@@ -64,6 +71,8 @@ def _get_interest_model():
     if _ml_model_loaded:
         return _ml_model_cache
     _ml_model_loaded = True
+    if joblib is None:
+        return None
     model_path = os.path.join(settings.BASE_DIR, "interest_model.pkl")
     try:
         _ml_model_cache = joblib.load(model_path)
@@ -732,7 +741,7 @@ def _recommend_domains_from_answers(answers: dict) -> list[int]:
 
     ml_scores: dict[int, float] = {}
     ml_model = _get_interest_model()
-    if ml_model is not None and hasattr(ml_model, "predict_proba") and hasattr(ml_model, "classes_"):
+    if ml_model is not None and np is not None and hasattr(ml_model, "predict_proba") and hasattr(ml_model, "classes_"):
         try:
             input_array = np.array(feature_vector).reshape(1, -1)
             probabilities = ml_model.predict_proba(input_array)[0]

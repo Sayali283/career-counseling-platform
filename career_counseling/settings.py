@@ -1,15 +1,17 @@
 import importlib.util
 import os
+import urllib.parse
 from pathlib import Path
 
 from django.contrib.messages import constants as message_constants
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
-# Load environment variables from .env if present
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load .env.local first (if pulled via `vercel env pull`), then fall back to .env without overriding OS env
+load_dotenv(BASE_DIR / ".env.local")
+load_dotenv(BASE_DIR / ".env")
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -37,11 +39,27 @@ if not DEBUG and (SECRET_KEY in _INSECURE_SECRET_KEYS or len(SECRET_KEY) < 32):
         "DJANGO_SECRET_KEY must be set to a strong (>=32 char) secret when DEBUG is False."
     )
 
+IS_VERCEL = _env_bool("VERCEL", False)
+
 ALLOWED_HOSTS = _env_list(
     "DJANGO_ALLOWED_HOSTS",
     "localhost,127.0.0.1" if DEBUG else "",
 )
 CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+
+if IS_VERCEL:
+    for _host_var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+        _host_val = os.getenv(_host_var, "").strip()
+        if _host_val:
+            if _host_val not in ALLOWED_HOSTS:
+                ALLOWED_HOSTS.append(_host_val)
+            _origin = f"https://{_host_val}"
+            if _origin not in CSRF_TRUSTED_ORIGINS:
+                CSRF_TRUSTED_ORIGINS.append(_origin)
+    if ".vercel.app" not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(".vercel.app")
+    if "https://*.vercel.app" not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append("https://*.vercel.app")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -103,8 +121,65 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "career_counseling.wsgi.application"
 
-DB_CONN_MAX_AGE = int(os.getenv("DB_CONN_MAX_AGE", "60"))
-if os.getenv("DB_ENGINE", "mysql").lower() == "sqlite3":
+DB_CONN_MAX_AGE = int(os.getenv("DB_CONN_MAX_AGE", "0" if IS_VERCEL else "60"))
+
+
+def _database_config_from_url(raw_url: str, conn_max_age: int) -> dict:
+    """Build a Django DATABASES['default'] mapping from a DATABASE_URL string."""
+    parsed = urllib.parse.urlparse(raw_url)
+    scheme = parsed.scheme.split("+", 1)[0].lower()
+    if scheme in ("postgres", "postgresql"):
+        query_params = dict(urllib.parse.parse_qsl(parsed.query))
+        # Strip connection-pooler query hints unsupported by libpq/psycopg
+        for ignored_key in ("pgbouncer", "supa"):
+            query_params.pop(ignored_key, None)
+        host = parsed.hostname or "localhost"
+        if "sslmode" not in query_params and host not in ("localhost", "127.0.0.1"):
+            query_params["sslmode"] = "require"
+        config = {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": urllib.parse.unquote(parsed.path.lstrip("/")),
+            "USER": urllib.parse.unquote(parsed.username or ""),
+            "PASSWORD": urllib.parse.unquote(parsed.password or ""),
+            "HOST": host,
+            "PORT": str(parsed.port or 5432),
+            "CONN_MAX_AGE": conn_max_age,
+            "CONN_HEALTH_CHECKS": True,
+        }
+        if query_params:
+            config["OPTIONS"] = query_params
+        return config
+    if scheme == "mysql":
+        return {
+            "ENGINE": "django.db.backends.mysql",
+            "NAME": urllib.parse.unquote(parsed.path.lstrip("/")),
+            "USER": urllib.parse.unquote(parsed.username or ""),
+            "PASSWORD": urllib.parse.unquote(parsed.password or ""),
+            "HOST": parsed.hostname or "localhost",
+            "PORT": str(parsed.port or 3306),
+            "CONN_MAX_AGE": conn_max_age,
+            "OPTIONS": {"charset": "utf8mb4"},
+        }
+    if scheme == "sqlite":
+        db_name = urllib.parse.unquote(parsed.path.lstrip("/")) or str(BASE_DIR / "db.sqlite3")
+        return {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": db_name,
+            "CONN_MAX_AGE": conn_max_age,
+        }
+    raise ImproperlyConfigured(f"Unsupported DATABASE_URL scheme: {parsed.scheme}")
+
+
+_DATABASE_URL = (
+    os.getenv("DATABASE_URL")
+    or os.getenv("POSTGRES_URL")
+    or os.getenv("POSTGRES_PRISMA_URL")
+    or ""
+).strip()
+
+if _DATABASE_URL:
+    DATABASES = {"default": _database_config_from_url(_DATABASE_URL, DB_CONN_MAX_AGE)}
+elif os.getenv("DB_ENGINE", "mysql").lower() == "sqlite3":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -181,7 +256,7 @@ STORAGES = {
 }
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+MEDIA_ROOT = os.path.join("/tmp", "media") if (IS_VERCEL and not USE_S3_MEDIA) else os.path.join(BASE_DIR, "media")
 
 REDIS_URL = os.getenv("REDIS_URL", "").strip()
 if REDIS_URL:
@@ -261,9 +336,9 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_SECURE_HSTS_SECONDS", "31536000"))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", True)
     SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD", False)
-    if _env_bool("DJANGO_USE_PROXY_SSL_HEADER", False):
+    if _env_bool("DJANGO_USE_PROXY_SSL_HEADER", IS_VERCEL):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    USE_X_FORWARDED_HOST = _env_bool("DJANGO_USE_X_FORWARDED_HOST", False)
+    USE_X_FORWARDED_HOST = _env_bool("DJANGO_USE_X_FORWARDED_HOST", IS_VERCEL)
 
 # Optional ngrok support strictly during local debug when explicitly opted in
 USE_NGROK = _env_bool("USE_NGROK", False)

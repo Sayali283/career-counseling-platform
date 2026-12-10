@@ -1,16 +1,15 @@
 Django>=5.2,<6.2
 django-allauth
 python-dotenv
-mysqlclient
 django-widget-tweaks
 django-crispy-forms
 crispy-bootstrap5
 requests
 cryptography
+psycopg[binary]>=3.2,<4
 pymysql
 Pillow
 PyJWT
-pandas
 numpy
 scikit-learn
 joblib
@@ -18,4 +17,3 @@ google-genai
 reportlab
 whitenoise
 gunicorn
-waitress

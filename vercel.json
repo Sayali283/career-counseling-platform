@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "django",
+  "fluid": true,
+  "functions": {
+    "career_counseling/wsgi.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{.venv/**,venv/**,media/**,staticfiles/**,db.sqlite3,careerdb.sql,interest_training_data.csv,generate_interest_dataset.py,train_interest_model.py,docs/**,deploy/**,*.docx}"
+    }
+  }
+}

@@ -546,3 +546,28 @@ class RuntimeHardeningTests(TestCase):
         joined = "\n".join(captured.output)
         self.assertNotIn("super-secret-serp-key", joined)
         self.assertIn("api_key=REDACTED", joined)
+
+    def test_database_config_from_url_supports_postgres_and_mysql(self):
+        from career_counseling.settings import _database_config_from_url
+
+        pg = _database_config_from_url(
+            "postgres://pguser:s3cr3t@ep-cool-db.us-east-1.aws.neon.tech:5432/neondb?pgbouncer=true&sslmode=require",
+            conn_max_age=0,
+        )
+        self.assertEqual(pg["ENGINE"], "django.db.backends.postgresql")
+        self.assertEqual(pg["NAME"], "neondb")
+        self.assertEqual(pg["USER"], "pguser")
+        self.assertEqual(pg["PASSWORD"], "s3cr3t")
+        self.assertEqual(pg["HOST"], "ep-cool-db.us-east-1.aws.neon.tech")
+        self.assertEqual(pg["PORT"], "5432")
+        self.assertEqual(pg["CONN_MAX_AGE"], 0)
+        self.assertTrue(pg["CONN_HEALTH_CHECKS"])
+        self.assertEqual(pg["OPTIONS"], {"sslmode": "require"})
+
+        pg_default_ssl = _database_config_from_url("postgresql://u:p@db.supabase.co/postgres", 30)
+        self.assertEqual(pg_default_ssl["OPTIONS"], {"sslmode": "require"})
+
+        my = _database_config_from_url("mysql://myuser:pass@mysql.example.com:3306/careerdb", 60)
+        self.assertEqual(my["ENGINE"], "django.db.backends.mysql")
+        self.assertEqual(my["NAME"], "careerdb")
+        self.assertEqual(my["OPTIONS"], {"charset": "utf8mb4"})
