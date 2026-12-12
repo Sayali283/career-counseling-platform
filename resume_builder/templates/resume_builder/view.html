@@ -30,6 +30,7 @@
 </div>
 
 {% csrf_token %}
+<div class="pm-view-layout">
 <div class="paper {{ resume.template|lower }}" id="resumePaper">
   <div class="ph">
     <h2>{{ resume.full_name }}</h2>
@@ -142,6 +143,85 @@
     {% endwith %}
   </div>
 </div>
+
+<aside class="pm-ats-panel pm-no-print" aria-label="ATS Score and Job Matcher">
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+      <div>
+        <h2 style="font-size:18px;">ATS Readiness</h2>
+        <p style="font-size:13px;color:var(--ink-2);margin-top:2px;">Resume quality &amp; parser check</p>
+      </div>
+      <span class="chip {{ ats.badge_class }}">{{ ats.badge_label }}</span>
+    </div>
+
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:14px;">
+      <b style="font-family:var(--font-head);font-size:32px;line-height:1;">{{ ats.score }}<span style="font-size:15px;color:var(--ink-3);font-weight:600;"> / 100</span></b>
+      <span style="font-size:12.5px;color:var(--ink-2);">{{ ats.tips|length }} tip{% if ats.tips|length != 1 %}s{% endif %} to boost</span>
+    </div>
+    <div class="bar" style="height:8px;margin-top:10px;margin-bottom:14px;"><i style="width:{{ ats.score }}%;"></i></div>
+
+    <div class="pm-stack" style="gap:8px;">
+      {% for check in ats.checks %}
+      <div class="pm-ats-check">
+        <div style="display:flex;gap:10px;align-items:flex-start;min-width:0;">
+          <span class="pm-ats-dot {% if check.passed %}pass{% else %}miss{% endif %}">{% if check.passed %}&#10003;{% else %}!{% endif %}</span>
+          <div style="min-width:0;">
+            <div style="font-weight:600;color:var(--ink);">{{ check.title }} <span style="font-size:12px;color:var(--ink-3);font-weight:500;">({{ check.earned }}/{{ check.max }})</span></div>
+            <div style="font-size:12.5px;color:var(--ink-2);margin-top:2px;">{{ check.tip }}</div>
+          </div>
+        </div>
+        {% if not check.passed %}
+        <a href="{% url check.url_name resume_id=resume.id %}" class="btn ghost sm" style="flex:none;">{{ check.step_label }}</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:18px;">Job Matcher</h2>
+    <p style="font-size:13px;color:var(--ink-2);margin-top:2px;">Compare your resume against any job description or quick role preset.</p>
+
+    {% if job_presets %}
+    <div class="pm-chip-row" style="margin-top:10px;margin-bottom:12px;">
+      {% for preset in job_presets %}
+      <button type="button" class="pm-skill-chip jd-preset-btn" data-title="{{ preset.title }}" data-desc="{{ preset.description }}">{{ preset.label }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="field" style="margin-bottom:10px;">
+      <label for="jdTitleInput">Target Role (optional)</label>
+      <input type="text" id="jdTitleInput" maxlength="160" placeholder="e.g., Junior Web Developer">
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label for="jdTextInput">Paste Job Description</label>
+      <textarea id="jdTextInput" rows="4" maxlength="8000" placeholder="Paste skills, requirements, or responsibilities from a job posting..."></textarea>
+    </div>
+    <button type="button" id="runMatchBtn" class="btn sm" style="width:100%;">Analyze Keyword Match</button>
+
+    <div id="jdMatchResult" class="pm-hidden" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);" aria-live="polite">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <b id="jdMatchPct" style="font-family:var(--font-head);font-size:24px;">0% Match</b>
+        <span id="jdMatchBadge" class="chip brand">Match</span>
+      </div>
+      <div class="bar" style="height:8px;margin:8px 0 12px;"><i id="jdMatchBar" style="width:0%;"></i></div>
+      <p id="jdMatchRec" style="font-size:13px;color:var(--ink-2);margin-bottom:12px;"></p>
+
+      <div id="jdMatchedWrap" style="margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">MATCHED KEYWORDS</div>
+        <div class="pm-chip-row" id="jdMatchedList" style="margin-top:0;"></div>
+      </div>
+
+      <div id="jdMissingWrap">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px;">MISSING KEYWORDS</div>
+        <div class="pm-chip-row" id="jdMissingList" style="margin-top:0;"></div>
+        <a href="{% url 'resume_builder:resume_skills' resume_id=resume.id %}" id="jdFixSkillsLink" class="btn ghost sm" style="margin-top:10px;width:100%;">Update Skills in Step 4</a>
+      </div>
+    </div>
+  </section>
+</aside>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -178,6 +258,96 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("#templateSeg .template-option").forEach((btn) => {
     btn.addEventListener("click", () => {
       changeTemplate(btn.getAttribute("data-template"), btn.textContent.trim());
+    });
+  });
+
+  const jdTitleInput = document.getElementById("jdTitleInput");
+  const jdTextInput = document.getElementById("jdTextInput");
+  const runMatchBtn = document.getElementById("runMatchBtn");
+  const matchBox = document.getElementById("jdMatchResult");
+
+  async function runJobMatch() {
+    const jdText = (jdTextInput?.value || "").trim();
+    const jdTitle = (jdTitleInput?.value || "").trim();
+    if (!jdText) {
+      window.pmToast?.("Paste a job description or pick a preset first.");
+      jdTextInput?.focus();
+      return;
+    }
+
+    if (runMatchBtn) {
+      runMatchBtn.disabled = true;
+      runMatchBtn.textContent = "Analyzing...";
+    }
+
+    try {
+      const res = await fetch(`{% url 'resume_builder:ats_match' resume.id %}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.getCsrfToken()
+        },
+        body: JSON.stringify({ job_title: jdTitle, job_description: jdText })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        window.pmToast?.(data.error || "Unable to analyze job description.");
+        return;
+      }
+
+      const m = data.match;
+      matchBox?.classList.remove("pm-hidden");
+      document.getElementById("jdMatchPct").textContent = `${m.match_pct}% Match`;
+      const badgeEl = document.getElementById("jdMatchBadge");
+      badgeEl.className = `chip ${m.badge_class}`;
+      badgeEl.textContent = m.badge_label;
+      document.getElementById("jdMatchBar").style.width = `${m.match_pct}%`;
+      document.getElementById("jdMatchRec").textContent = m.recommendation;
+
+      const matchedList = document.getElementById("jdMatchedList");
+      const missingList = document.getElementById("jdMissingList");
+      matchedList.replaceChildren();
+      missingList.replaceChildren();
+
+      if (m.matched_keywords.length) {
+        document.getElementById("jdMatchedWrap").classList.remove("pm-hidden");
+        m.matched_keywords.forEach((kw) => {
+          const s = document.createElement("span");
+          s.className = "pm-kw-pill matched";
+          s.textContent = `✓ ${kw}`;
+          matchedList.appendChild(s);
+        });
+      } else {
+        document.getElementById("jdMatchedWrap").classList.add("pm-hidden");
+      }
+
+      if (m.missing_keywords.length) {
+        document.getElementById("jdMissingWrap").classList.remove("pm-hidden");
+        m.missing_keywords.forEach((kw) => {
+          const s = document.createElement("span");
+          s.className = "pm-kw-pill missing";
+          s.textContent = `+ ${kw}`;
+          missingList.appendChild(s);
+        });
+      } else {
+        document.getElementById("jdMissingWrap").classList.add("pm-hidden");
+      }
+    } catch {
+      window.pmToast?.("Network error running job matcher.");
+    } finally {
+      if (runMatchBtn) {
+        runMatchBtn.disabled = false;
+        runMatchBtn.textContent = "Analyze Keyword Match";
+      }
+    }
+  }
+
+  runMatchBtn?.addEventListener("click", runJobMatch);
+  document.querySelectorAll(".jd-preset-btn").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if (jdTitleInput) jdTitleInput.value = chip.getAttribute("data-title") || "";
+      if (jdTextInput) jdTextInput.value = chip.getAttribute("data-desc") || "";
+      runJobMatch();
     });
   });
 });

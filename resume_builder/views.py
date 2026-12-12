@@ -4,10 +4,17 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
+import json
 import re
 
 from career.models import Domain, DomainTestResult, InterestResult, Roadmap
 
+from .ats import (
+    DOMAIN_SKILL_SUGGESTIONS,
+    build_job_presets,
+    evaluate_resume_ats,
+    match_resume_to_job,
+)
 from .forms import (
     COUNTRY_CODES,
     EducationFormSet,
@@ -18,33 +25,6 @@ from .forms import (
 from .models import Resume, TEMPLATE_CONFIG
 from .pdf import render_resume_pdf
 
-DOMAIN_SKILL_SUGGESTIONS = {
-    "web development": ["HTML5", "CSS3", "JavaScript", "Django", "React", "REST APIs", "PostgreSQL", "Git"],
-    "software developer": ["Python", "Java", "Data Structures", "Algorithms", "SQL", "Git", "Unit Testing", "OOP"],
-    "ai & ml": ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "Machine Learning", "Statistics", "SQL"],
-    "data science & analytics": ["Python", "SQL", "Pandas", "Matplotlib", "Excel", "Power BI", "Statistics", "Data Cleaning"],
-    "cybersecurity": ["Linux", "Computer Networks", "OWASP Top 10", "Wireshark", "Nmap", "Burp Suite", "Python", "IAM"],
-    "cloud security": ["AWS", "IAM", "Cloud Security", "Terraform", "Docker", "Linux", "SIEM", "Networking"],
-    "cloud computing": ["AWS", "Azure", "Linux", "Docker", "Networking", "IAM", "CI/CD", "Bash"],
-    "devops": ["Docker", "Kubernetes", "CI/CD", "GitHub Actions", "Linux", "Terraform", "Bash", "Monitoring"],
-    "ui/ux design": ["Figma", "Wireframing", "Prototyping", "User Research", "Design Systems", "Accessibility", "HTML/CSS"],
-    "mobile app development": ["Flutter", "Kotlin", "Swift", "REST APIs", "Firebase", "State Management", "Git"],
-    "dbms": ["SQL", "PostgreSQL", "MySQL", "Database Design", "Indexing", "Normalization", "Query Optimization"],
-    "big data engineering": ["Python", "SQL", "Apache Spark", "Kafka", "ETL Pipelines", "Hadoop", "Cloud Storage"],
-    "business analysis": ["SQL", "Excel", "Power BI", "Requirement Gathering", "UML", "Stakeholder Management", "Agile"],
-    "software testing": ["Selenium", "Pytest", "Manual Testing", "Test Cases", "API Testing", "Postman", "Jira", "CI/CD"],
-    "computer networking": ["TCP/IP", "DNS", "Routing & Switching", "Wireshark", "Firewalls", "Linux", "Subnetting"],
-    "blockchain": ["Solidity", "Smart Contracts", "Web3.js", "Ethereum", "Cryptography", "Node.js", "Git"],
-    "internet of things (iot)": ["Embedded C", "Arduino", "Raspberry Pi", "MQTT", "Sensors", "Python", "Networking"],
-    "embedded systems": ["C", "C++", "Microcontrollers", "RTOS", "UART/SPI/I2C", "PCB Basics", "Debugging"],
-    "robotics": ["Python", "C++", "ROS", "Control Systems", "Sensors", "Computer Vision", "Kinematics"],
-    "vlsi/chip design": ["Verilog", "SystemVerilog", "Digital Logic", "FPGA", "CMOS", "Static Timing Analysis", "ASIC"],
-    "technical support": ["Troubleshooting", "Windows/Linux", "Networking", "Ticketing Systems", "SQL Basics", "Communication"],
-    "game development": ["C#", "Unity", "Unreal Engine", "Game Physics", "3D Math", "Shaders", "Git"],
-    "ar/vr development": ["Unity", "C#", "ARKit/ARCore", "OpenXR", "3D Modeling", "Spatial Audio", "UX Design"],
-    "digital marketing": ["SEO", "Google Analytics", "Content Strategy", "Social Media", "Meta Ads", "Copywriting", "Email Marketing"],
-    "it project management": ["Agile", "Scrum", "Jira", "Risk Management", "Sprint Planning", "Communication", "Roadmapping"],
-}
 DEFAULT_SUGGESTED_SKILLS = ["Python", "JavaScript", "HTML/CSS", "SQL", "Git", "REST APIs", "Problem Solving", "Communication"]
 
 
@@ -269,20 +249,74 @@ def resume_skills(request, resume_id):
 
 @login_required
 def resume_list(request):
-    resumes = Resume.objects.filter(user=request.user).order_by("-created_at")
+    resumes = list(
+        Resume.objects.filter(user=request.user)
+        .prefetch_related("educations", "experiences")
+        .order_by("-created_at")
+    )
+    for r in resumes:
+        r.ats = evaluate_resume_ats(r)
     return render(request, "resume_builder/list.html", {"resumes": resumes})
 
 
 @login_required
 def resume_view(request, pk):
-    resume = get_object_or_404(Resume, id=pk, user=request.user)
+    resume = get_object_or_404(
+        Resume.objects.prefetch_related("educations", "experiences"),
+        id=pk,
+        user=request.user,
+    )
+    top_domain_label, _ = _get_suggested_skills(request.user)
+    domain_preset = "" if top_domain_label == "Core Tech" else top_domain_label
     return render(
         request,
         "resume_builder/view.html",
         {
             "resume": resume,
             "template_config": TEMPLATE_CONFIG,
+            "ats": evaluate_resume_ats(resume),
+            "job_presets": build_job_presets(domain_preset),
         },
+    )
+
+
+@login_required
+@require_POST
+def ats_match(request, pk):
+    """Evaluate how well a resume matches a submitted job description."""
+    resume = get_object_or_404(
+        Resume.objects.prefetch_related("educations", "experiences"),
+        id=pk,
+        user=request.user,
+    )
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            payload = json.loads(request.body.decode("utf-8") or "{}")
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({"success": False, "error": "Invalid JSON payload."}, status=400)
+    else:
+        payload = request.POST
+
+    job_title = str(payload.get("job_title") or "").strip()[:160]
+    job_description = str(payload.get("job_description") or "").strip()
+
+    if not job_description:
+        return JsonResponse(
+            {"success": False, "error": "Paste a job description to analyze keyword match."},
+            status=400,
+        )
+    if len(job_description) > 8000:
+        return JsonResponse(
+            {"success": False, "error": "Job description must be 8,000 characters or fewer."},
+            status=400,
+        )
+
+    return JsonResponse(
+        {
+            "success": True,
+            "ats": evaluate_resume_ats(resume),
+            "match": match_resume_to_job(resume, job_description, job_title=job_title),
+        }
     )
 
 

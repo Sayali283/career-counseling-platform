@@ -12,6 +12,7 @@ urlpatterns = [
     path("create/<int:resume_id>/experience/", views.resume_experience, name="resume_experience"),
     path("create/<int:resume_id>/skills/", views.resume_skills, name="resume_skills"),
     path("change-template/<int:pk>/", views.change_template, name="change_template"),
+    path("ats-match/<int:pk>/", views.ats_match, name="ats_match"),
     path("list/", views.resume_list, name="resume_list"),
     path("view/<int:pk>/", views.resume_view, name="resume_view"),
     path("download/<int:pk>/", views.download_resume_pdf, name="resume_download"),

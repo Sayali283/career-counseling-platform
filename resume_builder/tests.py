@@ -160,6 +160,13 @@ class ResumeBuilderTests(TestCase):
             ).status_code,
             404,
         )
+        self.assertEqual(
+            self.client.post(
+                reverse("resume_builder:ats_match", kwargs={"pk": resume.id}),
+                {"job_description": "Looking for Python and Django"},
+            ).status_code,
+            404,
+        )
         self.assertTrue(Resume.objects.filter(id=resume.id).exists())
 
     def test_change_template_requires_csrf_and_validates_choice(self):
@@ -422,3 +429,106 @@ class ResumeBuilderTests(TestCase):
         pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
         self.assertEqual(pdf_res.status_code, 200)
         self.assertTrue(pdf_res.content.startswith(b"%PDF"))
+
+    def test_ats_readiness_scoring_job_matcher_security_and_aliases(self):
+        from resume_builder.ats import evaluate_resume_ats
+
+        sparse = Resume.objects.create(
+            user=self.owner,
+            full_name="Sparse User",
+            email="sparse@example.com",
+            phone="9999999999",
+        )
+        sparse_ats = evaluate_resume_ats(sparse)
+        self.assertLess(sparse_ats["score"], 35)
+
+        rich = Resume.objects.create(
+            user=self.owner,
+            full_name="Rich User",
+            headline="Full-Stack Python Developer",
+            email="rich@example.com",
+            phone="9876543210",
+            location="Pune, India",
+            linkedin_url="https://linkedin.com/in/rich",
+            github_url="https://github.com/rich",
+            summary=(
+                "Final-year CS student building scalable web applications with Python, "
+                "Django, PostgreSQL, and REST APIs for fast student workflows."
+            ),
+            skills="Languages: Python, SQL, HTML\nFrameworks: Django, React\nTools: Git, Linux, REST",
+            projects="Path Mentor — Built and deployed Django platform serving 500+ users with 40% faster queries.",
+            certifications="AWS Cloud Practitioner",
+        )
+        Education.objects.create(
+            resume=rich,
+            level="graduation",
+            degree="B.Tech CS",
+            institution="ABC Engineering College",
+            year="2026",
+            grade="8.9 CGPA",
+            order=0,
+        )
+        WorkExperience.objects.create(
+            resume=rich,
+            job_title="Backend Intern",
+            company="TechCorp",
+            start_date="01/2026",
+            end_date="Present",
+            description="Developed and tested 12+ Django REST endpoints.",
+            order=0,
+        )
+        rich_ats = evaluate_resume_ats(rich)
+        self.assertGreaterEqual(rich_ats["score"], 90)
+        self.assertEqual(rich_ats["badge_label"], "Excellent")
+
+        # CSRF enforced on ats_match endpoint
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.owner)
+        self.assertEqual(
+            csrf_client.post(
+                reverse("resume_builder:ats_match", kwargs={"pk": rich.id}),
+                {"job_description": "Python Django"},
+            ).status_code,
+            403,
+        )
+
+        # Authenticated owner sees ATS Readiness on list & view and runs Job Matcher
+        self.client.force_login(self.owner)
+        list_res = self.client.get(reverse("resume_builder:resume_list"))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, f"ATS {rich_ats['score']}/100")
+
+        view_res = self.client.get(reverse("resume_builder:resume_view", kwargs={"pk": rich.id}))
+        self.assertEqual(view_res.status_code, 200)
+        self.assertContains(view_res, "ATS Readiness")
+        self.assertContains(view_res, "Job Matcher")
+
+        # Empty JD validation
+        empty_res = self.client.post(
+            reverse("resume_builder:ats_match", kwargs={"pk": rich.id}),
+            {"job_description": "   "},
+        )
+        self.assertEqual(empty_res.status_code, 400)
+
+        # Alias match: JD asks for HTML5, Postgres, REST APIs, Docker; resume has HTML, PostgreSQL, REST
+        import json as _json
+        match_res = self.client.post(
+            reverse("resume_builder:ats_match", kwargs={"pk": rich.id}),
+            data=_json.dumps(
+                {
+                    "job_title": "Junior Python Django Developer",
+                    "job_description": "Looking for Python, Django, HTML5, Postgres, REST APIs, and Docker skills.",
+                }
+            ),
+            content_type="application/json",
+        )
+        self.assertEqual(match_res.status_code, 200)
+        payload = match_res.json()
+        self.assertTrue(payload["success"])
+        m = payload["match"]
+        self.assertIn("Docker", m["missing_keywords"])
+        self.assertIn("Python", m["matched_keywords"])
+        self.assertIn("Django", m["matched_keywords"])
+        self.assertIn("HTML5", m["matched_keywords"])
+        self.assertTrue(m["headline_aligned"])
+        self.assertGreater(m["match_pct"], 70)
