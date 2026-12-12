@@ -209,3 +209,92 @@ class ResumeBuilderTests(TestCase):
         res = self.client.post(reverse("resume_builder:resume_delete", kwargs={"pk": resume.id}))
         self.assertRedirects(res, reverse("resume_builder:resume_list"))
         self.assertFalse(Resume.objects.filter(id=resume.id).exists())
+
+    def test_education_level_adaptation_validation_formatting_and_profile_presets(self):
+        self.owner.tenth_percentage = 92.50
+        self.owner.twelfth_percentage = 88.00
+        self.owner.graduation_percentage = 84.25
+        self.owner.graduation_year = 2026
+        self.owner.graduation_stream = "B.Tech CS"
+        self.owner.save()
+
+        resume = Resume.objects.create(
+            user=self.owner,
+            full_name="School Test",
+            email="owner@example.com",
+            phone="9999999999",
+        )
+        self.client.force_login(self.owner)
+
+        # GET shows dynamic level metadata and Fill from Profile presets
+        get_res = self.client.get(
+            reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id})
+        )
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, "Board / Examination")
+        self.assertContains(get_res, "Stream / Board")
+        self.assertContains(get_res, 'id="fill-from-profile"')
+        self.assertContains(get_res, "92.5%")
+
+        # Graduation without degree fails with visible per-field error
+        invalid = self.client.post(
+            reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id}),
+            {
+                "educations-TOTAL_FORMS": "1",
+                "educations-INITIAL_FORMS": "0",
+                "educations-MIN_NUM_FORMS": "0",
+                "educations-MAX_NUM_FORMS": "1000",
+                "educations-0-level": "graduation",
+                "educations-0-degree": "",
+                "educations-0-institution": "ABC College",
+                "educations-0-year": "2026",
+                "educations-0-grade": "8.5 CGPA",
+                "educations-0-order": "0",
+            },
+        )
+        self.assertEqual(invalid.status_code, 200)
+        self.assertContains(invalid, "Please enter your degree, diploma, or certificate name.")
+
+        # 10th without degree, 12th with stream/board, and Graduation with degree succeed
+        valid = self.client.post(
+            reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id}),
+            {
+                "educations-TOTAL_FORMS": "3",
+                "educations-INITIAL_FORMS": "0",
+                "educations-MIN_NUM_FORMS": "0",
+                "educations-MAX_NUM_FORMS": "1000",
+                "educations-0-level": "secondary",
+                "educations-0-degree": "",
+                "educations-0-institution": "St. Xavier High School",
+                "educations-0-year": "2020",
+                "educations-0-grade": "92.5%",
+                "educations-0-order": "2",
+                "educations-1-level": "higher_secondary",
+                "educations-1-degree": "Science (HSC)",
+                "educations-1-institution": "City Junior College",
+                "educations-1-year": "2022",
+                "educations-1-grade": "88%",
+                "educations-1-order": "1",
+                "educations-2-level": "graduation",
+                "educations-2-degree": "B.Tech CS",
+                "educations-2-institution": "State University",
+                "educations-2-year": "2026",
+                "educations-2-grade": "84.25%",
+                "educations-2-order": "0",
+            },
+        )
+        self.assertRedirects(
+            valid, reverse("resume_builder:resume_experience", kwargs={"resume_id": resume.id})
+        )
+
+        # Clean formatting in preview & PDF (no "10th (Secondary (10th))" redundancy)
+        view_res = self.client.get(reverse("resume_builder:resume_view", kwargs={"pk": resume.id}))
+        self.assertEqual(view_res.status_code, 200)
+        self.assertContains(view_res, "<b>Secondary (10th)</b>")
+        self.assertContains(view_res, "<b>Higher Secondary (12th) — Science (HSC)</b>")
+        self.assertContains(view_res, "<b>B.Tech CS</b>")
+        self.assertNotContains(view_res, "(Secondary (10th))")
+
+        pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertTrue(pdf_res.content.startswith(b"%PDF"))

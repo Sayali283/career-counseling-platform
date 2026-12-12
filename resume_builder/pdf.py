@@ -96,10 +96,9 @@ def render_resume_pdf(resume) -> bytes:
     if educations:
         story.append(Paragraph("EDUCATION", section_style))
         for edu in educations:
-            level_txt = f" ({escape(edu.get_level_display())})" if edu.level != "other" else ""
             story.append(
                 Paragraph(
-                    f"{escape(edu.degree)}{level_txt} — {escape(edu.year)}",
+                    f"{escape(edu.format_heading())} — {escape(edu.year)}",
                     item_title_style,
                 )
             )

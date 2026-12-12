@@ -44,7 +44,7 @@
         {% for education in resume.educations.all %}
         <div>
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;">
-            <b>{{ education.degree }}{% if education.level != 'other' %} ({{ education.get_level_display }}){% endif %}</b>
+            <b>{{ education.format_heading }}</b>
             <b>{{ education.year }}</b>
           </div>
           <div>{{ education.institution }}{% if education.grade %} &middot; Grade: {{ education.grade }}{% endif %}</div>

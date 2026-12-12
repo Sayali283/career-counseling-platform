@@ -62,6 +62,8 @@ TEMPLATE_CONFIG = {
 
 
 class Education(models.Model):
+    SCHOOL_LEVELS = {"secondary", "higher_secondary"}
+
     EDUCATION_LEVELS = [
         ('secondary', 'Secondary (10th)'),
         ('higher_secondary', 'Higher Secondary (12th)'),
@@ -74,7 +76,7 @@ class Education(models.Model):
 
     resume = models.ForeignKey(Resume, on_delete=models.CASCADE, related_name='educations')
     level = models.CharField(max_length=20, choices=EDUCATION_LEVELS)
-    degree = models.CharField(max_length=255)
+    degree = models.CharField(max_length=255, blank=True, default="")
     institution = models.CharField(max_length=255)
     year = models.CharField(max_length=10)
     grade = models.CharField(max_length=50, blank=True)
@@ -83,8 +85,25 @@ class Education(models.Model):
     class Meta:
         ordering = ['order']
 
+    def format_heading(self):
+        """Return a clean non-redundant heading across school and college levels."""
+        detail = (self.degree or "").strip()
+        level_label = self.get_level_display()
+
+        if self.level in self.SCHOOL_LEVELS:
+            lowered = detail.lower()
+            redundant = (
+                not detail
+                or lowered in {"10th", "12th", "secondary", "higher secondary", level_label.lower()}
+            )
+            return level_label if redundant else f"{level_label} — {detail}"
+
+        if detail:
+            return detail
+        return level_label if self.level != "other" else "Certificate"
+
     def __str__(self):
-        return f"{self.get_level_display()} - {self.degree}"
+        return self.format_heading()
 
 
 class WorkExperience(models.Model):

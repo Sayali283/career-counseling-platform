@@ -46,6 +46,20 @@ class EducationForm(forms.ModelForm):
             'order': forms.HiddenInput(),
         }
 
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('DELETE'):
+            return cleaned_data
+
+        level = cleaned_data.get('level')
+        degree = (cleaned_data.get('degree') or '').strip()
+        cleaned_data['degree'] = degree
+
+        if level and level not in Education.SCHOOL_LEVELS and not degree:
+            self.add_error('degree', 'Please enter your degree, diploma, or certificate name.')
+
+        return cleaned_data
+
 
 class WorkExperienceForm(forms.ModelForm):
     class Meta:

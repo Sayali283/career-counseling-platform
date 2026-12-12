@@ -9,6 +9,9 @@
     <h1>Step 2: Education Details</h1>
     <p>Add your educational qualifications (at least one entry required).</p>
   </div>
+  {% if profile_education_presets %}
+  <button type="button" id="fill-from-profile" class="btn ghost sm">Fill from Profile</button>
+  {% endif %}
 </div>
 
 <div class="bar" style="height:8px;margin-bottom:16px;"><i style="width:50%;"></i></div>
@@ -35,40 +38,47 @@
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
           <b>Education #<span class="entry-number">{{ forloop.counter }}</span></b>
           <div style="display:flex;gap:6px;">
-            <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>
-            <button type="button" class="btn ghost sm move-down" title="Move down">&darr;</button>
-            {% if not forloop.first %}
-            <button type="button" class="btn danger sm remove-education" data-index="{{ forloop.counter0 }}">Remove</button>
-            {% endif %}
+            <button type="button" class="btn ghost sm move-up" title="Move up" aria-label="Move education entry up">&uarr;</button>
+            <button type="button" class="btn ghost sm move-down" title="Move down" aria-label="Move education entry down">&darr;</button>
+            <button type="button" class="btn danger sm remove-education">Remove</button>
           </div>
         </div>
+
+        {% if form.non_field_errors %}
+        <div class="pm-alert danger">{{ form.non_field_errors }}</div>
+        {% endif %}
 
         {{ form.id }}
         {{ form.order }}
 
         <div class="pm-form-grid">
           <div class="field">
-            <label>Education Level *</label>
+            <label for="{{ form.level.id_for_label }}">Education Level *</label>
             {{ form.level }}
+            {% if form.level.errors %}<div class="pm-err">{{ form.level.errors|striptags }}</div>{% endif %}
           </div>
           <div class="field">
-            <label>Degree / Certificate *</label>
+            <label for="{{ form.degree.id_for_label }}" data-role="degree-label">Degree / Certificate *</label>
             {{ form.degree }}
+            {% if form.degree.errors %}<div class="pm-err">{{ form.degree.errors|striptags }}</div>{% endif %}
           </div>
         </div>
 
         <div class="pm-form-grid">
           <div class="field">
-            <label>Institution *</label>
+            <label for="{{ form.institution.id_for_label }}" data-role="inst-label">Institution *</label>
             {{ form.institution }}
+            {% if form.institution.errors %}<div class="pm-err">{{ form.institution.errors|striptags }}</div>{% endif %}
           </div>
           <div class="field">
-            <label>Year *</label>
+            <label for="{{ form.year.id_for_label }}">Year *</label>
             {{ form.year }}
+            {% if form.year.errors %}<div class="pm-err">{{ form.year.errors|striptags }}</div>{% endif %}
           </div>
           <div class="field">
-            <label>Grade</label>
+            <label for="{{ form.grade.id_for_label }}">Grade</label>
             {{ form.grade }}
+            {% if form.grade.errors %}<div class="pm-err">{{ form.grade.errors|striptags }}</div>{% endif %}
           </div>
         </div>
 
@@ -95,146 +105,294 @@
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
       <b>Education #<span class="entry-number">1</span></b>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="btn ghost sm move-up" title="Move up">&uarr;</button>
-        <button type="button" class="btn ghost sm move-down" title="Move down">&darr;</button>
-        <button type="button" class="btn danger sm remove-education" data-index="__prefix__">Remove</button>
+        <button type="button" class="btn ghost sm move-up" title="Move up" aria-label="Move education entry up">&uarr;</button>
+        <button type="button" class="btn ghost sm move-down" title="Move down" aria-label="Move education entry down">&darr;</button>
+        <button type="button" class="btn danger sm remove-education">Remove</button>
       </div>
     </div>
 
-    <input type="hidden" name="educations-__prefix__-id" id="id_educations-__prefix__-id">
-    <input type="hidden" name="educations-__prefix__-order" id="id_educations-__prefix__-order" value="0">
+    {{ formset.empty_form.id }}
+    {{ formset.empty_form.order }}
 
     <div class="pm-form-grid">
       <div class="field">
-        <label>Education Level *</label>
-        <select name="educations-__prefix__-level" id="id_educations-__prefix__-level">
-          <option value="">---------</option>
-          <option value="secondary">Secondary (10th)</option>
-          <option value="higher_secondary">Higher Secondary (12th)</option>
-          <option value="graduation">Graduation</option>
-          <option value="post_graduation">Post Graduation</option>
-          <option value="diploma">Diploma</option>
-          <option value="phd">PhD</option>
-          <option value="other">Other</option>
-        </select>
+        <label for="{{ formset.empty_form.level.id_for_label }}">Education Level *</label>
+        {{ formset.empty_form.level }}
       </div>
       <div class="field">
-        <label>Degree / Certificate *</label>
-        <input type="text" name="educations-__prefix__-degree" placeholder="e.g., B.Tech Computer Science">
+        <label for="{{ formset.empty_form.degree.id_for_label }}" data-role="degree-label">Degree / Certificate *</label>
+        {{ formset.empty_form.degree }}
       </div>
     </div>
 
     <div class="pm-form-grid">
       <div class="field">
-        <label>Institution *</label>
-        <input type="text" name="educations-__prefix__-institution" placeholder="Institution name">
+        <label for="{{ formset.empty_form.institution.id_for_label }}" data-role="inst-label">Institution *</label>
+        {{ formset.empty_form.institution }}
       </div>
       <div class="field">
-        <label>Year *</label>
-        <input type="text" name="educations-__prefix__-year" placeholder="Year of completion">
+        <label for="{{ formset.empty_form.year.id_for_label }}">Year *</label>
+        {{ formset.empty_form.year }}
       </div>
       <div class="field">
-        <label>Grade</label>
-        <input type="text" name="educations-__prefix__-grade" placeholder="Percentage/CGPA">
+        <label for="{{ formset.empty_form.grade.id_for_label }}">Grade</label>
+        {{ formset.empty_form.grade }}
       </div>
     </div>
 
-    <div style="display:none;">
-      <input type="checkbox" name="educations-__prefix__-DELETE" id="id_educations-__prefix__-DELETE">
-    </div>
+    <div style="display:none;">{{ formset.empty_form.DELETE }}</div>
   </div>
 </template>
+
+{{ profile_education_presets|json_script:"profile-education-presets" }}
 {% endblock %}
 
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const LEVEL_META = {
+    secondary: {
+      degreeLabel: "Board / Examination",
+      degreePlaceholder: "e.g., CBSE / ICSE / State Board (SSC)",
+      degreeRequired: false,
+      instLabel: "School Name *",
+      instPlaceholder: "e.g., St. Xavier's High School",
+      yearPlaceholder: "e.g., 2020",
+      gradePlaceholder: "e.g., 92% or 9.6 CGPA"
+    },
+    higher_secondary: {
+      degreeLabel: "Stream / Board",
+      degreePlaceholder: "e.g., Science (PCM) · HSC / CBSE",
+      degreeRequired: false,
+      instLabel: "School / Junior College *",
+      instPlaceholder: "e.g., Fergusson Junior College",
+      yearPlaceholder: "e.g., 2022",
+      gradePlaceholder: "e.g., 88.5%"
+    },
+    diploma: {
+      degreeLabel: "Diploma / Specialization *",
+      degreePlaceholder: "e.g., Diploma in Computer Engineering",
+      degreeRequired: true,
+      instLabel: "Polytechnic / Institute *",
+      instPlaceholder: "Polytechnic or institute name",
+      yearPlaceholder: "e.g., 2023",
+      gradePlaceholder: "Percentage/CGPA"
+    },
+    graduation: {
+      degreeLabel: "Degree / Specialization *",
+      degreePlaceholder: "e.g., B.Tech Computer Science / BCA",
+      degreeRequired: true,
+      instLabel: "College / University *",
+      instPlaceholder: "College or university name",
+      yearPlaceholder: "e.g., 2026",
+      gradePlaceholder: "Percentage/CGPA"
+    },
+    post_graduation: {
+      degreeLabel: "Master's Degree *",
+      degreePlaceholder: "e.g., MCA / M.Tech / MBA",
+      degreeRequired: true,
+      instLabel: "University / Institute *",
+      instPlaceholder: "University or institute name",
+      yearPlaceholder: "e.g., 2028",
+      gradePlaceholder: "Percentage/CGPA"
+    },
+    phd: {
+      degreeLabel: "Research Area / Degree *",
+      degreePlaceholder: "e.g., Ph.D. in Computer Science",
+      degreeRequired: true,
+      instLabel: "University / Research Institute *",
+      instPlaceholder: "University or institute name",
+      yearPlaceholder: "Year of completion",
+      gradePlaceholder: "Percentage/CGPA (optional)"
+    },
+    other: {
+      degreeLabel: "Certificate / Program *",
+      degreePlaceholder: "e.g., Google Data Analytics Certificate",
+      degreeRequired: true,
+      instLabel: "Institution / Platform *",
+      instPlaceholder: "Institution or training provider",
+      yearPlaceholder: "Year of completion",
+      gradePlaceholder: "Score/Grade (optional)"
+    }
+  };
+  const DEFAULT_META = LEVEL_META.graduation;
+
   const addButton = document.getElementById("add-education");
+  const fillProfileBtn = document.getElementById("fill-from-profile");
   const totalForms = document.querySelector('input[id$="-TOTAL_FORMS"]');
   const formsContainer = document.getElementById("education-forms");
   const emptyFormTemplate = document.getElementById("empty-form-template").innerHTML;
   let formIndex = parseInt(totalForms.value, 10);
 
-  function updateEntryNumbers() {
-    const visible = Array.from(formsContainer.querySelectorAll(".education-entry"))
+  function getVisibleEntries() {
+    return Array.from(formsContainer.querySelectorAll(".education-entry"))
       .filter((entry) => entry.style.display !== "none");
+  }
+
+  function applyLevelMeta(entry) {
+    const levelSelect = entry.querySelector('select[name$="-level"]');
+    const level = levelSelect ? levelSelect.value : "";
+    const meta = LEVEL_META[level] || DEFAULT_META;
+
+    const degreeLabel = entry.querySelector('[data-role="degree-label"]');
+    const instLabel = entry.querySelector('[data-role="inst-label"]');
+    const degreeInput = entry.querySelector('input[name$="-degree"]');
+    const instInput = entry.querySelector('input[name$="-institution"]');
+    const yearInput = entry.querySelector('input[name$="-year"]');
+    const gradeInput = entry.querySelector('input[name$="-grade"]');
+
+    if (degreeLabel) degreeLabel.textContent = meta.degreeLabel;
+    if (instLabel) instLabel.textContent = meta.instLabel;
+    if (degreeInput) {
+      degreeInput.placeholder = meta.degreePlaceholder;
+      degreeInput.required = Boolean(meta.degreeRequired);
+    }
+    if (instInput) instInput.placeholder = meta.instPlaceholder;
+    if (yearInput) yearInput.placeholder = meta.yearPlaceholder;
+    if (gradeInput) gradeInput.placeholder = meta.gradePlaceholder;
+  }
+
+  function syncEducationUI() {
+    const visible = getVisibleEntries();
+    const multi = visible.length > 1;
     visible.forEach((entry, index) => {
       const entryNumber = entry.querySelector(".entry-number");
       if (entryNumber) entryNumber.textContent = index + 1;
       const orderInput = entry.querySelector('input[name$="-order"]');
       if (orderInput) orderInput.value = index;
+
+      const moveUp = entry.querySelector(".move-up");
+      const moveDown = entry.querySelector(".move-down");
+      const removeBtn = entry.querySelector(".remove-education");
+      if (moveUp) {
+        moveUp.style.display = multi ? "" : "none";
+        moveUp.disabled = index === 0;
+      }
+      if (moveDown) {
+        moveDown.style.display = multi ? "" : "none";
+        moveDown.disabled = index === visible.length - 1;
+      }
+      if (removeBtn) {
+        removeBtn.style.display = multi ? "" : "none";
+      }
     });
   }
 
-  function wireMoveButtons(entry) {
+  function wireEntry(entry) {
+    applyLevelMeta(entry);
+    entry.querySelector('select[name$="-level"]')?.addEventListener("change", () => {
+      applyLevelMeta(entry);
+    });
+
     entry.querySelector(".move-up")?.addEventListener("click", () => {
-      const prev = entry.previousElementSibling;
-      if (prev && prev.classList.contains("education-entry")) {
-        formsContainer.insertBefore(entry, prev);
-        updateEntryNumbers();
+      const visible = getVisibleEntries();
+      const idx = visible.indexOf(entry);
+      if (idx > 0) {
+        formsContainer.insertBefore(entry, visible[idx - 1]);
+        syncEducationUI();
       }
     });
+
     entry.querySelector(".move-down")?.addEventListener("click", () => {
-      const next = entry.nextElementSibling;
-      if (next && next.classList.contains("education-entry")) {
-        formsContainer.insertBefore(next, entry);
-        updateEntryNumbers();
+      const visible = getVisibleEntries();
+      const idx = visible.indexOf(entry);
+      if (idx >= 0 && idx < visible.length - 1) {
+        formsContainer.insertBefore(visible[idx + 1], entry);
+        syncEducationUI();
       }
+    });
+
+    entry.querySelector(".remove-education")?.addEventListener("click", () => {
+      if (getVisibleEntries().length <= 1) return;
+      const deleteField = entry.querySelector('input[name$="-DELETE"]');
+      if (deleteField) {
+        deleteField.checked = true;
+        entry.style.display = "none";
+      } else {
+        entry.remove();
+      }
+      syncEducationUI();
     });
   }
 
-  formsContainer.querySelectorAll(".education-entry").forEach(wireMoveButtons);
-
-  addButton.addEventListener("click", function () {
+  function appendEmptyEntry() {
     const newFormHTML = emptyFormTemplate.replace(/__prefix__/g, formIndex);
     const tempDiv = document.createElement("div");
     tempDiv.innerHTML = newFormHTML;
-    const newForm = tempDiv.firstElementChild;
-    formsContainer.appendChild(newForm);
-    wireMoveButtons(newForm);
-    updateEntryNumbers();
-
-    newForm.querySelector(".remove-education")?.addEventListener("click", function () {
-      const deleteField = newForm.querySelector('input[name$="-DELETE"]');
-      if (deleteField) {
-        deleteField.checked = true;
-        newForm.style.display = "none";
-      } else {
-        newForm.remove();
-      }
-      updateEntryNumbers();
-    });
-
+    const newEntry = tempDiv.firstElementChild;
+    formsContainer.appendChild(newEntry);
     formIndex++;
     totalForms.value = formIndex;
-  });
+    wireEntry(newEntry);
+    syncEducationUI();
+    return newEntry;
+  }
 
-  document.querySelectorAll(".remove-education").forEach((button) => {
-    button.addEventListener("click", function () {
-      const index = this.getAttribute("data-index");
-      const formEntry = document.querySelector(`.education-entry[data-index="${index}"]`);
-      if (formEntry) {
-        const deleteField = formEntry.querySelector('input[name$="-DELETE"]');
-        if (deleteField) {
-          deleteField.checked = true;
-          formEntry.style.display = "none";
-        } else {
-          formEntry.remove();
+  formsContainer.querySelectorAll(".education-entry").forEach(wireEntry);
+  syncEducationUI();
+
+  addButton.addEventListener("click", appendEmptyEntry);
+
+  if (fillProfileBtn) {
+    fillProfileBtn.addEventListener("click", () => {
+      let presets = [];
+      try {
+        presets = JSON.parse(document.getElementById("profile-education-presets")?.textContent || "[]");
+      } catch (e) {
+        presets = [];
+      }
+      if (!presets.length) return;
+
+      let updatedCount = 0;
+      presets.forEach((preset) => {
+        const visible = getVisibleEntries();
+        let target = visible.find((el) => el.querySelector('select[name$="-level"]')?.value === preset.level);
+        if (!target) {
+          target = visible.find((el) => {
+            const deg = (el.querySelector('input[name$="-degree"]')?.value || "").trim();
+            const inst = (el.querySelector('input[name$="-institution"]')?.value || "").trim();
+            const yr = (el.querySelector('input[name$="-year"]')?.value || "").trim();
+            const gr = (el.querySelector('input[name$="-grade"]')?.value || "").trim();
+            return !deg && !inst && !yr && !gr;
+          });
         }
-        updateEntryNumbers();
+        if (!target) {
+          target = appendEmptyEntry();
+          updatedCount++;
+        }
+
+        const levelSel = target.querySelector('select[name$="-level"]');
+        if (levelSel && levelSel.value !== preset.level) {
+          levelSel.value = preset.level;
+          applyLevelMeta(target);
+          updatedCount++;
+        }
+
+        [["degree", preset.degree], ["year", preset.year], ["grade", preset.grade]].forEach(([field, val]) => {
+          if (!val) return;
+          const inp = target.querySelector(`input[name$="-${field}"]`);
+          if (inp && !inp.value.trim()) {
+            inp.value = val;
+            updatedCount++;
+          }
+        });
+      });
+
+      syncEducationUI();
+      if (updatedCount > 0) {
+        window.pmToast?.("Imported academic details from your profile.");
+      } else {
+        window.pmToast?.("Your profile education fields are already filled.");
       }
     });
-  });
+  }
 
   document.getElementById("education-form").addEventListener("submit", function (e) {
-    const visibleForms = document.querySelectorAll('.education-entry:not([style*="display: none"])');
-    if (visibleForms.length === 0) {
+    if (getVisibleEntries().length === 0) {
       e.preventDefault();
-      alert("Please add at least one education entry.");
+      window.pmToast?.("Please add at least one education entry.");
     }
   });
-
-  updateEntryNumbers();
 });
 </script>
 {% endblock %}
