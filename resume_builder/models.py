@@ -34,6 +34,86 @@ class Resume(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @staticmethod
+    def _split_skill_tokens(text):
+        seen = set()
+        tokens = []
+        for part in (text or "").split(","):
+            item = part.strip().lstrip("•-* ").strip()
+            if item and item.lower() not in seen:
+                seen.add(item.lower())
+                tokens.append(item)
+        return tokens
+
+    @staticmethod
+    def _parse_skill_category(line):
+        if ":" not in line:
+            return None, ""
+        label_raw, rest = line.split(":", 1)
+        label = label_raw.strip()
+        if (
+            1 <= len(label) <= 32
+            and "," not in label
+            and not label.lower().startswith(("http", "https"))
+        ):
+            return label, rest
+        return None, ""
+
+    @staticmethod
+    def _parse_bullet_entries(raw_text):
+        entries = []
+        for raw_line in (raw_text or "").splitlines():
+            line = raw_line.strip().lstrip("•-*").strip()
+            if not line:
+                continue
+            title = ""
+            detail = line
+            for sep in (" — ", " – ", " - ", ": "):
+                if sep in line:
+                    head, tail = line.split(sep, 1)
+                    head_clean = head.strip()
+                    if head_clean and not head_clean.lower().startswith(("http://", "https://")):
+                        title = head_clean
+                        detail = tail.strip()
+                        break
+            entries.append({"title": title, "detail": detail})
+        return entries
+
+    def parsed_skill_groups(self):
+        """Parse skills text into optional category groups or flat tag list."""
+        groups = []
+        flat_tokens = []
+        flat_seen = set()
+
+        for raw_line in (self.skills or "").splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            label, rest = self._parse_skill_category(line)
+            if label:
+                items = self._split_skill_tokens(rest)
+                if items:
+                    groups.append({"label": label, "items": items})
+                    continue
+            for tok in self._split_skill_tokens(line):
+                if tok.lower() not in flat_seen:
+                    flat_seen.add(tok.lower())
+                    flat_tokens.append(tok)
+
+        if groups:
+            if flat_tokens:
+                groups.append({"label": "Other", "items": flat_tokens})
+            return groups
+        if flat_tokens:
+            return [{"label": "", "items": flat_tokens}]
+        return []
+
+    def parsed_projects(self):
+        return self._parse_bullet_entries(self.projects)
+
+    def parsed_certifications(self):
+        return self._parse_bullet_entries(self.certifications)
+
     def __str__(self):
         return f"{self.full_name} - Resume"
 

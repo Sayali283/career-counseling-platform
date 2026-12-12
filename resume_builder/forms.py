@@ -22,15 +22,59 @@ class ResumeForm(forms.ModelForm):
             'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '9876543210', 'style': 'flex: 1;'}),
         }
 class ResumeSkillsForm(forms.ModelForm):
-    """Form for skills step (step 4)"""
+    """Form for skills, projects, and certifications (step 4)."""
+    MAX_TEXT_LENGTH = 1000
+
     class Meta:
         model = Resume
-        fields = ['skills', 'projects', 'certifications']  # Add template
+        fields = ['skills', 'projects', 'certifications']
         widgets = {
-            'skills': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'projects': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'certifications': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'skills': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'e.g., Python, Django, JavaScript, SQL, Git',
+                }
+            ),
+            'projects': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'One per line, e.g., Path Mentor — Built with Django, PostgreSQL & Gemini AI',
+                }
+            ),
+            'certifications': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'One per line, e.g., AWS Cloud Practitioner',
+                }
+            ),
         }
+
+    def _clean_limited_text(self, field_name, label):
+        raw = (self.cleaned_data.get(field_name) or '').replace('\r\n', '\n').strip()
+        if len(raw) > self.MAX_TEXT_LENGTH:
+            raise forms.ValidationError(
+                f"{label} must be {self.MAX_TEXT_LENGTH} characters or fewer (currently {len(raw)})."
+            )
+        return raw
+
+    def clean_skills(self):
+        raw = self._clean_limited_text('skills', 'Technical Skills')
+        if not raw:
+            return ''
+        # Preserve categorized lines ("Languages: Python, SQL") while normalizing flat lists cleanly
+        lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
+        if any(Resume._parse_skill_category(ln)[0] for ln in lines):
+            return '\n'.join(lines)
+        return ', '.join(Resume._split_skill_tokens(', '.join(lines)))
+
+    def clean_projects(self):
+        return self._clean_limited_text('projects', 'Key Projects')
+
+    def clean_certifications(self):
+        return self._clean_limited_text('certifications', 'Certifications & Achievements')
 
 
 class EducationForm(forms.ModelForm):

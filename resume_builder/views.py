@@ -4,6 +4,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
+from career.models import Domain, DomainTestResult, InterestResult, Roadmap
+
 from .forms import (
     EducationFormSet,
     ResumeForm,
@@ -12,6 +14,66 @@ from .forms import (
 )
 from .models import Resume, TEMPLATE_CONFIG
 from .pdf import render_resume_pdf
+
+DOMAIN_SKILL_SUGGESTIONS = {
+    "web development": ["HTML5", "CSS3", "JavaScript", "Django", "React", "REST APIs", "PostgreSQL", "Git"],
+    "software developer": ["Python", "Java", "Data Structures", "Algorithms", "SQL", "Git", "Unit Testing", "OOP"],
+    "ai & ml": ["Python", "NumPy", "Pandas", "Scikit-learn", "TensorFlow", "Machine Learning", "Statistics", "SQL"],
+    "data science & analytics": ["Python", "SQL", "Pandas", "Matplotlib", "Excel", "Power BI", "Statistics", "Data Cleaning"],
+    "cybersecurity": ["Linux", "Computer Networks", "OWASP Top 10", "Wireshark", "Nmap", "Burp Suite", "Python", "IAM"],
+    "cloud security": ["AWS", "IAM", "Cloud Security", "Terraform", "Docker", "Linux", "SIEM", "Networking"],
+    "cloud computing": ["AWS", "Azure", "Linux", "Docker", "Networking", "IAM", "CI/CD", "Bash"],
+    "devops": ["Docker", "Kubernetes", "CI/CD", "GitHub Actions", "Linux", "Terraform", "Bash", "Monitoring"],
+    "ui/ux design": ["Figma", "Wireframing", "Prototyping", "User Research", "Design Systems", "Accessibility", "HTML/CSS"],
+    "mobile app development": ["Flutter", "Kotlin", "Swift", "REST APIs", "Firebase", "State Management", "Git"],
+    "dbms": ["SQL", "PostgreSQL", "MySQL", "Database Design", "Indexing", "Normalization", "Query Optimization"],
+    "big data engineering": ["Python", "SQL", "Apache Spark", "Kafka", "ETL Pipelines", "Hadoop", "Cloud Storage"],
+    "business analysis": ["SQL", "Excel", "Power BI", "Requirement Gathering", "UML", "Stakeholder Management", "Agile"],
+    "software testing": ["Selenium", "Pytest", "Manual Testing", "Test Cases", "API Testing", "Postman", "Jira", "CI/CD"],
+    "computer networking": ["TCP/IP", "DNS", "Routing & Switching", "Wireshark", "Firewalls", "Linux", "Subnetting"],
+    "blockchain": ["Solidity", "Smart Contracts", "Web3.js", "Ethereum", "Cryptography", "Node.js", "Git"],
+    "internet of things (iot)": ["Embedded C", "Arduino", "Raspberry Pi", "MQTT", "Sensors", "Python", "Networking"],
+    "embedded systems": ["C", "C++", "Microcontrollers", "RTOS", "UART/SPI/I2C", "PCB Basics", "Debugging"],
+    "robotics": ["Python", "C++", "ROS", "Control Systems", "Sensors", "Computer Vision", "Kinematics"],
+    "vlsi/chip design": ["Verilog", "SystemVerilog", "Digital Logic", "FPGA", "CMOS", "Static Timing Analysis", "ASIC"],
+    "technical support": ["Troubleshooting", "Windows/Linux", "Networking", "Ticketing Systems", "SQL Basics", "Communication"],
+    "game development": ["C#", "Unity", "Unreal Engine", "Game Physics", "3D Math", "Shaders", "Git"],
+    "ar/vr development": ["Unity", "C#", "ARKit/ARCore", "OpenXR", "3D Modeling", "Spatial Audio", "UX Design"],
+    "digital marketing": ["SEO", "Google Analytics", "Content Strategy", "Social Media", "Meta Ads", "Copywriting", "Email Marketing"],
+    "it project management": ["Agile", "Scrum", "Jira", "Risk Management", "Sprint Planning", "Communication", "Roadmapping"],
+}
+DEFAULT_SUGGESTED_SKILLS = ["Python", "JavaScript", "HTML/CSS", "SQL", "Git", "REST APIs", "Problem Solving", "Communication"]
+
+
+def _get_suggested_skills(user):
+    """Return personalized skill suggestions based on latest domain test, interest match, or roadmap."""
+    domain_name = ""
+    latest_domain_test = (
+        DomainTestResult.objects.filter(user=user)
+        .select_related("domain")
+        .order_by("-submitted_at")
+        .first()
+    )
+    if latest_domain_test and latest_domain_test.domain:
+        domain_name = latest_domain_test.domain.DomainName
+
+    if not domain_name:
+        latest_interest = InterestResult.objects.filter(user=user).order_by("-timestamp").first()
+        ids = [int(x) for x in (latest_interest.recommended_domains or [])] if latest_interest else []
+        if ids:
+            dom = Domain.objects.filter(DomainID=ids[0]).first()
+            if dom:
+                domain_name = dom.DomainName
+
+    if not domain_name:
+        roadmap = Roadmap.objects.filter(user=user).select_related("domain").order_by("-generated_at").first()
+        if roadmap and roadmap.domain:
+            domain_name = roadmap.domain.DomainName
+
+    if domain_name:
+        skills = DOMAIN_SKILL_SUGGESTIONS.get(domain_name.lower(), DEFAULT_SUGGESTED_SKILLS)
+        return domain_name, skills
+    return "Core Tech", DEFAULT_SUGGESTED_SKILLS
 
 
 @login_required
@@ -156,6 +218,7 @@ def resume_experience(request, resume_id):
 def resume_skills(request, resume_id):
     """Step 4: Skills, projects, and certifications."""
     resume = get_object_or_404(Resume, id=resume_id, user=request.user)
+    suggested_domain_label, suggested_skills = _get_suggested_skills(request.user)
 
     if request.method == "POST":
         form = ResumeSkillsForm(request.POST, instance=resume)
@@ -168,7 +231,12 @@ def resume_skills(request, resume_id):
     return render(
         request,
         "resume_builder/create_skills.html",
-        {"form": form, "resume": resume},
+        {
+            "form": form,
+            "resume": resume,
+            "suggested_domain_label": suggested_domain_label,
+            "suggested_skills": suggested_skills,
+        },
     )
 
 

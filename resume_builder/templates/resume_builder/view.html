@@ -74,26 +74,55 @@
     </div>
     {% endif %}
 
-    {% if resume.skills %}
+    {% with skill_groups=resume.parsed_skill_groups %}
+    {% if skill_groups %}
     <div>
       <h4>Skills</h4>
-      <div style="white-space:pre-line;">{{ resume.skills }}</div>
+      <div class="pm-skill-groups">
+        {% for group in skill_groups %}
+          {% if group.label %}
+          <div class="pm-skill-group">
+            <span class="pm-skill-group-label">{{ group.label }}:</span>
+            <div class="tags">
+              {% for item in group.items %}<span>{{ item }}</span>{% endfor %}
+            </div>
+          </div>
+          {% else %}
+          <div class="tags">
+            {% for item in group.items %}<span>{{ item }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
     </div>
     {% endif %}
+    {% endwith %}
 
-    {% if resume.projects %}
+    {% with projects=resume.parsed_projects %}
+    {% if projects %}
     <div>
       <h4>Projects</h4>
-      <div style="white-space:pre-line;">{{ resume.projects }}</div>
+      <ul class="pm-paper-list">
+        {% for entry in projects %}
+        <li>{% if entry.title %}<b>{{ entry.title }}</b>{% if entry.detail %} — {{ entry.detail }}{% endif %}{% else %}{{ entry.detail }}{% endif %}</li>
+        {% endfor %}
+      </ul>
     </div>
     {% endif %}
+    {% endwith %}
 
-    {% if resume.certifications %}
+    {% with certifications=resume.parsed_certifications %}
+    {% if certifications %}
     <div>
       <h4>Certifications &amp; Achievements</h4>
-      <div style="white-space:pre-line;">{{ resume.certifications }}</div>
+      <ul class="pm-paper-list">
+        {% for entry in certifications %}
+        <li>{% if entry.title %}<b>{{ entry.title }}</b>{% if entry.detail %} — {{ entry.detail }}{% endif %}{% else %}{{ entry.detail }}{% endif %}</li>
+        {% endfor %}
+      </ul>
     </div>
     {% endif %}
+    {% endwith %}
   </div>
 </div>
 {% endblock %}

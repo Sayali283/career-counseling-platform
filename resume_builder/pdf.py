@@ -14,6 +14,20 @@ TEMPLATE_ACCENTS = {
 }
 
 
+def _append_bullet_section(story, heading, entries, section_style, bullet_style):
+    if not entries:
+        return
+    story.append(Paragraph(heading, section_style))
+    for entry in entries:
+        if entry["title"]:
+            line = f"&bull; <b>{escape(entry['title'])}</b>"
+            if entry["detail"]:
+                line += f" — {escape(entry['detail'])}"
+        else:
+            line = f"&bull; {escape(entry['detail'])}"
+        story.append(Paragraph(line, bullet_style))
+
+
 def _safe_html(text: str) -> str:
     return escape(text or "").replace("\r\n", "\n").replace("\n", "<br/>")
 
@@ -82,6 +96,13 @@ def render_resume_pdf(resume) -> bytes:
         textColor=colors.HexColor("#2d3748"),
         spaceAfter=6,
     )
+    bullet_style = ParagraphStyle(
+        "ResumeBullet",
+        parent=body_style,
+        leftIndent=12,
+        firstLineIndent=-8,
+        spaceAfter=3.5,
+    )
 
     story = [
         Paragraph(escape(resume.full_name), name_style),
@@ -120,17 +141,26 @@ def render_resume_pdf(resume) -> bytes:
             if exp.description:
                 story.append(Paragraph(_safe_html(exp.description), body_style))
 
-    if resume.skills:
+    skill_groups = resume.parsed_skill_groups()
+    if skill_groups:
         story.append(Paragraph("SKILLS", section_style))
-        story.append(Paragraph(_safe_html(resume.skills), body_style))
+        for group in skill_groups:
+            joined = escape(", ".join(group["items"]))
+            if group["label"]:
+                story.append(
+                    Paragraph(f"<b>{escape(group['label'])}:</b> {joined}", body_style)
+                )
+            else:
+                story.append(Paragraph(joined, body_style))
 
-    if resume.projects:
-        story.append(Paragraph("PROJECTS", section_style))
-        story.append(Paragraph(_safe_html(resume.projects), body_style))
-
-    if resume.certifications:
-        story.append(Paragraph("CERTIFICATIONS & ACHIEVEMENTS", section_style))
-        story.append(Paragraph(_safe_html(resume.certifications), body_style))
+    _append_bullet_section(story, "PROJECTS", resume.parsed_projects(), section_style, bullet_style)
+    _append_bullet_section(
+        story,
+        "CERTIFICATIONS & ACHIEVEMENTS",
+        resume.parsed_certifications(),
+        section_style,
+        bullet_style,
+    )
 
     story.append(Spacer(1, 4))
     doc.build(story)

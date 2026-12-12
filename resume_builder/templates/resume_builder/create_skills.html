@@ -21,35 +21,56 @@
 </div>
 
 <div class="card" style="max-width:820px;">
-  {% if form.errors or form.non_field_errors %}
+  {% if form.non_field_errors %}
   <div class="pm-alert danger">
-    <div>
-      <b>Please fix the errors below:</b>
-      {{ form.non_field_errors }}
-      {{ form.errors }}
-    </div>
+    <div>{{ form.non_field_errors }}</div>
   </div>
   {% endif %}
 
-  <form method="post">
+  <form method="post" id="skillsForm">
     {% csrf_token %}
 
     <div class="field">
-      <label for="{{ form.skills.id_for_label }}">Technical Skills (one per line or comma separated)</label>
+      <label for="skillQuickInput">Technical Skills</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="skillQuickInput" placeholder="Type a skill and press Enter or comma (e.g., Django)" style="flex:1 1 220px;min-width:0;">
+        <button type="button" id="addSkillBtn" class="btn ghost sm">+ Add Skill</button>
+      </div>
+
+      <div class="pm-chip-row" id="skillPillsPreview" aria-live="polite"></div>
+
+      {% if suggested_skills %}
+      <div style="margin-top:10px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);">
+        <div style="font-size:12.5px;font-weight:600;color:var(--ink-2);">
+          Suggested for {{ suggested_domain_label }} (click to toggle):
+        </div>
+        <div class="pm-chip-row" id="suggestedSkillsRow">
+          {% for skill in suggested_skills %}
+          <button type="button" class="pm-skill-chip" data-skill="{{ skill }}">+ {{ skill }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <label for="{{ form.skills.id_for_label }}" style="margin-top:12px;font-size:12.5px;color:var(--ink-2);">
+        Skills List (comma separated, or grouped lines like <code>Languages: Python, SQL</code>)
+      </label>
       {{ form.skills }}
-      <span style="font-size:12.5px;color:var(--ink-2);">Example: Python, Django, JavaScript, HTML/CSS, SQL, Git</span>
+      {% if form.skills.errors %}<div class="pm-err">{{ form.skills.errors|striptags }}</div>{% endif %}
     </div>
 
     <div class="field">
       <label for="{{ form.projects.id_for_label }}">Key Projects (one per line)</label>
       {{ form.projects }}
-      <span style="font-size:12.5px;color:var(--ink-2);">Example: Path Mentor Career Counseling App — Built with Django, MySQL, and Gemini AI</span>
+      {% if form.projects.errors %}<div class="pm-err">{{ form.projects.errors|striptags }}</div>{% endif %}
+      <span style="font-size:12.5px;color:var(--ink-2);">Example: Path Mentor Career Counseling App — Built with Django, PostgreSQL, and Gemini AI</span>
     </div>
 
     <div class="field">
-      <label for="{{ form.certifications.id_for_label }}">Certifications &amp; Achievements</label>
+      <label for="{{ form.certifications.id_for_label }}">Certifications &amp; Achievements (one per line)</label>
       {{ form.certifications }}
-      <span style="font-size:12.5px;color:var(--ink-2);">Example: AWS Certified Developer, Google IT Support Professional</span>
+      {% if form.certifications.errors %}<div class="pm-err">{{ form.certifications.errors|striptags }}</div>{% endif %}
+      <span style="font-size:12.5px;color:var(--ink-2);">Example: AWS Cloud Practitioner — Verified foundational cloud architecture skills</span>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px;">
@@ -63,6 +84,151 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+  const skillsField = document.getElementById("id_skills");
+  const quickInput = document.getElementById("skillQuickInput");
+  const addSkillBtn = document.getElementById("addSkillBtn");
+  const pillsPreview = document.getElementById("skillPillsPreview");
+  const suggestedRow = document.getElementById("suggestedSkillsRow");
+
+  function extractTokens(raw) {
+    const seen = new Set();
+    const out = [];
+    String(raw || "").split(/\r?\n/).forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let body = trimmed;
+      const colonIdx = trimmed.indexOf(":");
+      if (colonIdx > 0 && colonIdx <= 32 && !trimmed.slice(0, colonIdx).includes(",") && !/^https?/i.test(trimmed)) {
+        body = trimmed.slice(colonIdx + 1);
+      }
+      body.split(",").forEach((part) => {
+        const clean = part.trim().replace(/^[•\-*]\s*/, "").trim();
+        if (clean && !seen.has(clean.toLowerCase())) {
+          seen.add(clean.toLowerCase());
+          out.push(clean);
+        }
+      });
+    });
+    return out;
+  }
+
+  function hasCategorySyntax(raw) {
+    return String(raw || "").split(/\r?\n/).some((line) => {
+      const idx = line.indexOf(":");
+      return idx > 0 && idx <= 32 && !line.slice(0, idx).includes(",") && !/^https?/i.test(line.trim());
+    });
+  }
+
+  function removeSkill(skillToRemove) {
+    if (!skillsField) return;
+    const targetLower = skillToRemove.toLowerCase();
+    if (hasCategorySyntax(skillsField.value)) {
+      const nextLines = skillsField.value.split(/\r?\n/).map((line) => {
+        const idx = line.indexOf(":");
+        if (idx > 0 && idx <= 32 && !line.slice(0, idx).includes(",") && !/^https?/i.test(line.trim())) {
+          const prefix = line.slice(0, idx + 1);
+          const rest = line.slice(idx + 1).split(",").map((p) => p.trim()).filter((p) => p && p.toLowerCase() !== targetLower);
+          return rest.length ? `${prefix} ${rest.join(", ")}` : "";
+        }
+        const flat = line.split(",").map((p) => p.trim()).filter((p) => p && p.toLowerCase() !== targetLower);
+        return flat.join(", ");
+      }).filter(Boolean);
+      skillsField.value = nextLines.join("\n");
+    } else {
+      const next = extractTokens(skillsField.value).filter((t) => t.toLowerCase() !== targetLower);
+      skillsField.value = next.join(", ");
+    }
+    syncSkillsUI(true);
+  }
+
+  function addSkills(rawInput) {
+    if (!skillsField) return;
+    const candidates = String(rawInput || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (!candidates.length) return;
+    const existing = new Set(extractTokens(skillsField.value).map((s) => s.toLowerCase()));
+    const fresh = candidates.filter((c) => !existing.has(c.toLowerCase()));
+    if (!fresh.length) return;
+
+    const current = skillsField.value.trim();
+    if (!current) {
+      skillsField.value = fresh.join(", ");
+    } else if (hasCategorySyntax(current)) {
+      skillsField.value = `${current}\n${fresh.join(", ")}`;
+    } else {
+      skillsField.value = [...extractTokens(current), ...fresh].join(", ");
+    }
+    syncSkillsUI(true);
+  }
+
+  function syncSkillsUI(emitInput) {
+    if (!skillsField) return;
+    const tokens = extractTokens(skillsField.value);
+    const activeSet = new Set(tokens.map((t) => t.toLowerCase()));
+
+    if (pillsPreview) {
+      pillsPreview.replaceChildren();
+      tokens.forEach((tok) => {
+        const pill = document.createElement("span");
+        pill.className = "pm-skill-pill";
+        const textSpan = document.createElement("span");
+        textSpan.textContent = tok;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.setAttribute("aria-label", `Remove ${tok}`);
+        rm.textContent = "×";
+        rm.addEventListener("click", () => removeSkill(tok));
+        pill.append(textSpan, rm);
+        pillsPreview.appendChild(pill);
+      });
+    }
+
+    if (suggestedRow) {
+      suggestedRow.querySelectorAll(".pm-skill-chip").forEach((chip) => {
+        const skill = chip.getAttribute("data-skill") || "";
+        const isOn = activeSet.has(skill.toLowerCase());
+        chip.classList.toggle("active", isOn);
+        chip.textContent = isOn ? `✓ ${skill}` : `+ ${skill}`;
+      });
+    }
+
+    if (emitInput) {
+      skillsField.dispatchEvent(new Event("input"));
+    }
+  }
+
+  if (quickInput) {
+    quickInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === ",") {
+        e.preventDefault();
+        addSkills(quickInput.value);
+        quickInput.value = "";
+      }
+    });
+  }
+  if (addSkillBtn && quickInput) {
+    addSkillBtn.addEventListener("click", () => {
+      addSkills(quickInput.value);
+      quickInput.value = "";
+      quickInput.focus();
+    });
+  }
+  if (suggestedRow) {
+    suggestedRow.querySelectorAll(".pm-skill-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const skill = chip.getAttribute("data-skill") || "";
+        const active = extractTokens(skillsField?.value).some((t) => t.toLowerCase() === skill.toLowerCase());
+        if (active) {
+          removeSkill(skill);
+        } else {
+          addSkills(skill);
+        }
+      });
+    });
+  }
+  if (skillsField) {
+    skillsField.addEventListener("input", () => syncSkillsUI(false));
+  }
+
   document.querySelectorAll("textarea").forEach((textarea) => {
     textarea.addEventListener("input", function () {
       this.style.height = "auto";
@@ -93,6 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
   createCounter(document.getElementById("id_skills"));
   createCounter(document.getElementById("id_projects"));
   createCounter(document.getElementById("id_certifications"));
+  syncSkillsUI(false);
 });
 </script>
 {% endblock %}

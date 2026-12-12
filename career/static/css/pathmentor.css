@@ -238,8 +238,19 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .paper .pb{padding:22px 26px;display:grid;gap:16px;font-size:13.5px;overflow-wrap:anywhere}
 .paper h4{margin:0 0 8px;font-family:var(--font-head);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--a);transition:color .35s}
 .paper ul{margin:0;padding-left:18px}
+.paper .pm-paper-list{display:grid;gap:6px;line-height:1.5}
 .paper .tags{display:flex;gap:6px;flex-wrap:wrap}
 .paper .tags span{padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--a) 14%,#fff);color:var(--h);font-size:12.5px}
+.paper .pm-skill-groups{display:grid;gap:8px}
+.paper .pm-skill-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.paper .pm-skill-group-label{font-weight:700;font-size:13px;color:var(--h);margin-right:2px}
+.pm-chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pm-skill-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);font-size:12.5px;font-weight:600;transition:border-color .18s,background .18s,color .18s,transform .18s}
+.pm-skill-chip:hover{border-color:var(--brand);color:var(--brand);transform:translateY(-1px)}
+.pm-skill-chip.active{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-strong)}
+.pm-skill-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:99px;background:var(--brand-soft);border:1px solid color-mix(in srgb,var(--brand) 38%,var(--line));color:var(--brand-strong);font-size:12.5px;font-weight:600}
+.pm-skill-pill button{border:0;background:none;padding:0 2px;color:inherit;font-weight:700;font-size:14px;line-height:1;opacity:.75}
+.pm-skill-pill button:hover{opacity:1}
 .paper.professional{--a:#44566a;--h:#1d2733}
 .paper.professional .ph{border-bottom:4px solid #9aa8b6}
 .paper.creative{--a:#e0529c;--h:#6d3bd4}

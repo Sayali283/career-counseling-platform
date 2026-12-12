@@ -1,7 +1,7 @@
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from career.models import CustomUser
+from career.models import CustomUser, Domain, DomainTestResult
 from resume_builder.models import Education, Resume, WorkExperience
 
 
@@ -294,6 +294,63 @@ class ResumeBuilderTests(TestCase):
         self.assertContains(view_res, "<b>Higher Secondary (12th) — Science (HSC)</b>")
         self.assertContains(view_res, "<b>B.Tech CS</b>")
         self.assertNotContains(view_res, "(Secondary (10th))")
+
+        pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertTrue(pdf_res.content.startswith(b"%PDF"))
+
+    def test_skills_suggestions_grouping_validation_and_bullet_rendering(self):
+        web_domain = Domain.objects.create(DomainName="Web Development")
+        DomainTestResult.objects.create(user=self.owner, domain=web_domain, score=80)
+
+        resume = Resume.objects.create(
+            user=self.owner,
+            full_name="Skill Tester",
+            email="owner@example.com",
+            phone="9999999999",
+        )
+        self.client.force_login(self.owner)
+
+        # GET suggests skills tailored to latest tested domain
+        get_res = self.client.get(
+            reverse("resume_builder:resume_skills", kwargs={"resume_id": resume.id})
+        )
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, "Suggested for Web Development")
+        self.assertContains(get_res, 'data-skill="Django"')
+
+        # Over-1000 char skills rejected with visible per-field validation message
+        too_long = self.client.post(
+            reverse("resume_builder:resume_skills", kwargs={"resume_id": resume.id}),
+            {
+                "skills": "Python, " * 200,
+                "projects": "",
+                "certifications": "",
+            },
+        )
+        self.assertEqual(too_long.status_code, 200)
+        self.assertContains(too_long, "Technical Skills must be 1000 characters or fewer")
+
+        # Categorized skills & structured bulleted projects/certs save and render cleanly
+        valid = self.client.post(
+            reverse("resume_builder:resume_skills", kwargs={"resume_id": resume.id}),
+            {
+                "skills": "Languages: Python, SQL, Python\nFrameworks: Django",
+                "projects": "• Path Mentor — Built with Django, PostgreSQL & Gemini AI\nPortfolio Site",
+                "certifications": "AWS Cloud Practitioner — Cloud Foundations",
+            },
+        )
+        self.assertRedirects(
+            valid, reverse("resume_builder:resume_view", kwargs={"pk": resume.id})
+        )
+
+        view_res = self.client.get(reverse("resume_builder:resume_view", kwargs={"pk": resume.id}))
+        self.assertEqual(view_res.status_code, 200)
+        self.assertContains(view_res, '<span class="pm-skill-group-label">Languages:</span>')
+        self.assertContains(view_res, "<span>Python</span>")
+        self.assertContains(view_res, '<ul class="pm-paper-list">')
+        self.assertContains(view_res, "<b>Path Mentor</b> — Built with Django, PostgreSQL &amp; Gemini AI")
+        self.assertContains(view_res, "<b>AWS Cloud Practitioner</b> — Cloud Foundations")
 
         pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
         self.assertEqual(pdf_res.status_code, 200)
