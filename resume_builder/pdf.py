@@ -1,5 +1,5 @@
 from io import BytesIO
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
@@ -56,17 +56,27 @@ def render_resume_pdf(resume) -> bytes:
         leading=24,
         textColor=accent,
         alignment=1,
-        spaceAfter=4,
+        spaceAfter=3,
+    )
+    headline_style = ParagraphStyle(
+        "ResumeHeadline",
+        parent=base_styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10.5,
+        leading=13,
+        textColor=colors.HexColor("#2d3748"),
+        alignment=1,
+        spaceAfter=3,
     )
     contact_style = ParagraphStyle(
         "ResumeContact",
         parent=base_styles["Normal"],
         fontName="Helvetica",
-        fontSize=10,
+        fontSize=9.5,
         leading=13,
         textColor=colors.HexColor("#4a5568"),
         alignment=1,
-        spaceAfter=10,
+        spaceAfter=4,
     )
     section_style = ParagraphStyle(
         "SectionTitle",
@@ -104,14 +114,43 @@ def render_resume_pdf(resume) -> bytes:
         spaceAfter=3.5,
     )
 
-    story = [
-        Paragraph(escape(resume.full_name), name_style),
-        Paragraph(
-            f"{escape(resume.email)}  |  {escape(resume.country_code)} {escape(resume.phone)}",
-            contact_style,
-        ),
-        HRFlowable(width="100%", thickness=1.2, color=accent, spaceAfter=8),
-    ]
+    story = [Paragraph(escape(resume.full_name), name_style)]
+    if (resume.headline or "").strip():
+        story.append(Paragraph(escape(resume.headline.strip()), headline_style))
+
+    contact_line = "  |  ".join(escape(item) for item in resume.contact_items())
+    links = resume.profile_links()
+    if contact_line:
+        story.append(
+            Paragraph(
+                contact_line,
+                contact_style if links else ParagraphStyle(
+                    "ResumeContactLast", parent=contact_style, spaceAfter=8
+                ),
+            )
+        )
+    if links:
+        links_markup = "  |  ".join(
+            f'<link href={quoteattr(lk["url"])}>{escape(lk["label"])}: {escape(lk["display"])}</link>'
+            for lk in links
+        )
+        story.append(
+            Paragraph(
+                links_markup,
+                ParagraphStyle(
+                    "ResumeLinks",
+                    parent=contact_style,
+                    textColor=accent,
+                    spaceAfter=8,
+                ),
+            )
+        )
+
+    story.append(HRFlowable(width="100%", thickness=1.2, color=accent, spaceAfter=8))
+
+    if (resume.summary or "").strip():
+        story.append(Paragraph("PROFESSIONAL SUMMARY", section_style))
+        story.append(Paragraph(_safe_html(resume.summary.strip()), body_style))
 
     educations = list(resume.educations.all())
     if educations:

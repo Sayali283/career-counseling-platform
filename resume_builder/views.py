@@ -4,9 +4,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
+import re
+
 from career.models import Domain, DomainTestResult, InterestResult, Roadmap
 
 from .forms import (
+    COUNTRY_CODES,
     EducationFormSet,
     ResumeForm,
     ResumeSkillsForm,
@@ -76,6 +79,35 @@ def _get_suggested_skills(user):
     return "Core Tech", DEFAULT_SUGGESTED_SKILLS
 
 
+def _build_personal_initial(user):
+    """Pre-fill Step 1 fields from CustomUser and UserProfile when available."""
+    initial = {
+        "full_name": getattr(user, "full_name", "") or "",
+        "email": getattr(user, "email", "") or "",
+    }
+    profile = getattr(user, "userprofile", None)
+    if not profile:
+        return initial
+
+    raw_phone = (getattr(profile, "phone", "") or "").strip()
+    if raw_phone:
+        known_codes = sorted((c[0] for c in COUNTRY_CODES), key=len, reverse=True)
+        for code in known_codes:
+            if raw_phone.startswith(code):
+                initial["country_code"] = code
+                raw_phone = raw_phone[len(code):].strip()
+                break
+        digits = re.sub(r"\D", "", raw_phone)[:15]
+        if digits:
+            initial["phone"] = digits
+
+    raw_addr = " ".join((getattr(profile, "address", "") or "").split())
+    if raw_addr and len(raw_addr) <= 120:
+        initial["location"] = raw_addr
+
+    return initial
+
+
 @login_required
 def create_resume(request):
     """Step 1: Create a new resume with personal information."""
@@ -87,12 +119,7 @@ def create_resume(request):
             resume.save()
             return redirect("resume_builder:resume_education", resume_id=resume.id)
     else:
-        form = ResumeForm(
-            initial={
-                "full_name": request.user.full_name,
-                "email": request.user.email,
-            }
-        )
+        form = ResumeForm(initial=_build_personal_initial(request.user))
 
     return render(request, "resume_builder/create_personal.html", {"form": form})
 

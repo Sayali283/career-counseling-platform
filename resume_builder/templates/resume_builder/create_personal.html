@@ -7,7 +7,7 @@
 <div class="head">
   <div>
     <h1>{% if resume %}Edit Personal Details{% else %}Step 1: Personal Information{% endif %}</h1>
-    <p>Basic contact details for your resume header.</p>
+    <p>Contact details, target role, profile links, and summary for your resume header.</p>
   </div>
 </div>
 
@@ -22,19 +22,26 @@
 </div>
 {% endif %}
 
-<div class="card" style="max-width:760px;">
+<div class="card" style="max-width:820px;">
   <form method="post">
     {% csrf_token %}
-    {% if form.errors %}
+    {% if form.non_field_errors %}
     <div class="pm-alert danger">
-      <div><b>Please fix the following errors:</b> {{ form.errors }}</div>
+      <div>{{ form.non_field_errors }}</div>
     </div>
     {% endif %}
 
-    <div class="field">
-      <label for="{{ form.full_name.id_for_label }}">Full Name *</label>
-      {{ form.full_name }}
-      {% if form.full_name.errors %}<div class="pm-err">{{ form.full_name.errors|striptags }}</div>{% endif %}
+    <div class="pm-form-grid">
+      <div class="field">
+        <label for="{{ form.full_name.id_for_label }}">Full Name *</label>
+        {{ form.full_name }}
+        {% if form.full_name.errors %}<div class="pm-err">{{ form.full_name.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.headline.id_for_label }}">Target Role / Headline</label>
+        {{ form.headline }}
+        {% if form.headline.errors %}<div class="pm-err">{{ form.headline.errors|striptags }}</div>{% endif %}
+      </div>
     </div>
 
     <div class="pm-form-grid">
@@ -46,11 +53,45 @@
       <div class="field">
         <label for="{{ form.phone.id_for_label }}">Phone Number *</label>
         <div style="display:flex;gap:8px;min-width:0;">
-          <div style="width:108px;min-width:0;flex:none;">{{ form.country_code }}</div>
+          <div style="width:128px;min-width:0;flex:none;">{{ form.country_code }}</div>
           <div style="flex:1;min-width:0;">{{ form.phone }}</div>
         </div>
+        {% if form.country_code.errors %}<div class="pm-err">{{ form.country_code.errors|striptags }}</div>{% endif %}
         {% if form.phone.errors %}<div class="pm-err">{{ form.phone.errors|striptags }}</div>{% endif %}
       </div>
+    </div>
+
+    <div class="pm-form-grid">
+      <div class="field">
+        <label for="{{ form.location.id_for_label }}">City / Location</label>
+        {{ form.location }}
+        {% if form.location.errors %}<div class="pm-err">{{ form.location.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.linkedin_url.id_for_label }}">LinkedIn URL</label>
+        {{ form.linkedin_url }}
+        {% if form.linkedin_url.errors %}<div class="pm-err">{{ form.linkedin_url.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="pm-form-grid">
+      <div class="field">
+        <label for="{{ form.github_url.id_for_label }}">GitHub URL</label>
+        {{ form.github_url }}
+        {% if form.github_url.errors %}<div class="pm-err">{{ form.github_url.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.portfolio_url.id_for_label }}">Portfolio Website</label>
+        {{ form.portfolio_url }}
+        {% if form.portfolio_url.errors %}<div class="pm-err">{{ form.portfolio_url.errors|striptags }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="{{ form.summary.id_for_label }}">Professional Summary</label>
+      {{ form.summary }}
+      {% if form.summary.errors %}<div class="pm-err">{{ form.summary.errors|striptags }}</div>{% endif %}
+      <div id="summaryCounter" style="font-size:12px;color:var(--ink-3);text-align:right;">0/600 characters</div>
     </div>
 
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:18px;">
@@ -59,4 +100,26 @@
     </div>
   </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const summaryEl = document.getElementById("id_summary");
+  const counterEl = document.getElementById("summaryCounter");
+  if (summaryEl) {
+    const syncSummary = () => {
+      summaryEl.style.height = "auto";
+      summaryEl.style.height = summaryEl.scrollHeight + "px";
+      if (counterEl) {
+        const len = summaryEl.value.length;
+        counterEl.textContent = `${len}/600 characters`;
+        counterEl.style.color = len > 600 ? "var(--bad)" : "var(--ink-3)";
+      }
+    };
+    summaryEl.addEventListener("input", syncSummary);
+    syncSummary();
+  }
+});
+</script>
 {% endblock %}

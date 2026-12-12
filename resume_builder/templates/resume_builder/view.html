@@ -33,10 +33,27 @@
 <div class="paper {{ resume.template|lower }}" id="resumePaper">
   <div class="ph">
     <h2>{{ resume.full_name }}</h2>
-    <p>{{ resume.email }} &middot; {{ resume.country_code }} {{ resume.phone }}</p>
+    {% if resume.headline %}
+    <p style="font-weight:600;opacity:.95;margin-top:4px;">{{ resume.headline }}</p>
+    {% endif %}
+    <p>{{ resume.contact_items|join:" &middot; " }}</p>
+    {% with links=resume.profile_links %}
+    {% if links %}
+    <p style="font-size:12.5px;margin-top:6px;">
+      {% for link in links %}<a href="{{ link.url }}" target="_blank" rel="noopener noreferrer" style="color:#fff;text-decoration:underline;text-underline-offset:2px;">{{ link.label }}: {{ link.display }}</a>{% if not forloop.last %} &middot; {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+    {% endwith %}
   </div>
 
   <div class="pb">
+    {% if resume.summary %}
+    <div>
+      <h4>Professional Summary</h4>
+      <div style="white-space:pre-line;">{{ resume.summary }}</div>
+    </div>
+    {% endif %}
+
     {% if resume.educations.exists %}
     <div>
       <h4>Education</h4>

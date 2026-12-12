@@ -1,3 +1,5 @@
+from urllib.parse import urlparse
+
 from django.db import models
 from django.conf import settings
 
@@ -16,9 +18,15 @@ class Resume(models.Model):
     )
 
     full_name = models.CharField(max_length=255)
+    headline = models.CharField(max_length=160, blank=True, default='')
     email = models.EmailField()
     country_code = models.CharField(max_length=5, default='+91')
     phone = models.CharField(max_length=15)
+    location = models.CharField(max_length=120, blank=True, default='')
+    linkedin_url = models.URLField(max_length=300, blank=True, default='')
+    github_url = models.URLField(max_length=300, blank=True, default='')
+    portfolio_url = models.URLField(max_length=300, blank=True, default='')
+    summary = models.TextField(blank=True, default='')
 
     template = models.CharField(
         max_length=20,
@@ -33,6 +41,33 @@ class Resume(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def contact_items(self):
+        items = []
+        if self.email:
+            items.append(self.email.strip())
+        phone_text = f"{self.country_code or ''} {self.phone or ''}".strip()
+        if phone_text:
+            items.append(phone_text)
+        if (self.location or '').strip():
+            items.append(self.location.strip())
+        return items
+
+    def profile_links(self):
+        links = []
+        for label, raw in (
+            ('LinkedIn', self.linkedin_url),
+            ('GitHub', self.github_url),
+            ('Portfolio', self.portfolio_url),
+        ):
+            url = (raw or '').strip()
+            if not url:
+                continue
+            parsed = urlparse(url)
+            if parsed.scheme in {'http', 'https'} and parsed.netloc:
+                display = f"{parsed.netloc}{parsed.path.rstrip('/')}".removeprefix('www.')
+                links.append({'label': label, 'url': url, 'display': display})
+        return links
 
     @staticmethod
     def _split_skill_tokens(text):

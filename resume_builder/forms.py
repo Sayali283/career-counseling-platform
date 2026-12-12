@@ -1,26 +1,114 @@
+import re
+from urllib.parse import urlparse
+
 from django import forms
 from .models import Resume, Education, WorkExperience
 from django.forms import inlineformset_factory
 
 COUNTRY_CODES = [
     ('+91', 'India (+91)'),
-    ('+1', 'USA/Canada (+1)'),
+    ('+1', 'USA / Canada (+1)'),
     ('+44', 'UK (+44)'),
     ('+61', 'Australia (+61)'),
-    # ... add more as needed
+    ('+971', 'UAE (+971)'),
+    ('+65', 'Singapore (+65)'),
+    ('+49', 'Germany (+49)'),
+    ('+33', 'France (+33)'),
+    ('+81', 'Japan (+81)'),
+    ('+41', 'Switzerland (+41)'),
 ]
 
+
 class ResumeForm(forms.ModelForm):
+    MAX_SUMMARY_LENGTH = 600
+
     country_code = forms.ChoiceField(choices=COUNTRY_CODES, initial='+91')
-    
+    linkedin_url = forms.URLField(
+        required=False,
+        assume_scheme='https',
+        widget=forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://linkedin.com/in/yourname'}),
+    )
+    github_url = forms.URLField(
+        required=False,
+        assume_scheme='https',
+        widget=forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://github.com/yourusername'}),
+    )
+    portfolio_url = forms.URLField(
+        required=False,
+        assume_scheme='https',
+        widget=forms.URLInput(attrs={'class': 'form-control', 'placeholder': 'https://yourportfolio.dev'}),
+    )
+
     class Meta:
         model = Resume
-        fields = ['full_name', 'email', 'country_code', 'phone']
+        fields = [
+            'full_name',
+            'headline',
+            'email',
+            'country_code',
+            'phone',
+            'location',
+            'linkedin_url',
+            'github_url',
+            'portfolio_url',
+            'summary',
+        ]
         widgets = {
             'full_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter your full name'}),
+            'headline': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Aspiring Web Developer · Final-Year CS Student'}),
             'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'your.email@example.com'}),
-            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '9876543210', 'style': 'flex: 1;'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '9876543210', 'inputmode': 'tel'}),
+            'location': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g., Pune, India'}),
+            'summary': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Briefly highlight your strengths, key projects, and the role you are targeting.',
+                }
+            ),
         }
+
+    def clean_full_name(self):
+        return (self.cleaned_data.get('full_name') or '').strip()
+
+    def clean_headline(self):
+        return (self.cleaned_data.get('headline') or '').strip()
+
+    def clean_location(self):
+        return (self.cleaned_data.get('location') or '').strip()
+
+    def clean_phone(self):
+        raw = (self.cleaned_data.get('phone') or '').strip()
+        digits = re.sub(r'[\s\-().+]', '', raw)
+        if not re.fullmatch(r'\d{7,15}', digits):
+            raise forms.ValidationError('Enter a valid phone number containing 7 to 15 digits.')
+        return digits
+
+    def _clean_web_url(self, field_name):
+        val = (self.cleaned_data.get(field_name) or '').strip()
+        if not val:
+            return ''
+        parsed = urlparse(val)
+        if parsed.scheme not in {'http', 'https'} or not parsed.netloc:
+            raise forms.ValidationError('Enter a valid http:// or https:// URL.')
+        return val
+
+    def clean_linkedin_url(self):
+        return self._clean_web_url('linkedin_url')
+
+    def clean_github_url(self):
+        return self._clean_web_url('github_url')
+
+    def clean_portfolio_url(self):
+        return self._clean_web_url('portfolio_url')
+
+    def clean_summary(self):
+        val = (self.cleaned_data.get('summary') or '').replace('\r\n', '\n').strip()
+        if len(val) > self.MAX_SUMMARY_LENGTH:
+            raise forms.ValidationError(
+                f'Professional Summary must be {self.MAX_SUMMARY_LENGTH} characters or fewer (currently {len(val)}).'
+            )
+        return val
 class ResumeSkillsForm(forms.ModelForm):
     """Form for skills, projects, and certifications (step 4)."""
     MAX_TEXT_LENGTH = 1000

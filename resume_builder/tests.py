@@ -1,7 +1,7 @@
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from career.models import CustomUser, Domain, DomainTestResult
+from career.models import CustomUser, Domain, DomainTestResult, UserProfile
 from resume_builder.models import Education, Resume, WorkExperience
 
 
@@ -351,6 +351,73 @@ class ResumeBuilderTests(TestCase):
         self.assertContains(view_res, '<ul class="pm-paper-list">')
         self.assertContains(view_res, "<b>Path Mentor</b> — Built with Django, PostgreSQL &amp; Gemini AI")
         self.assertContains(view_res, "<b>AWS Cloud Practitioner</b> — Cloud Foundations")
+
+        pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
+        self.assertEqual(pdf_res.status_code, 200)
+        self.assertTrue(pdf_res.content.startswith(b"%PDF"))
+
+    def test_personal_section_headline_summary_links_validation_and_prefill(self):
+        UserProfile.objects.update_or_create(
+            user=self.owner,
+            defaults={"phone": "+91 98765-43210", "address": "Pune, India"},
+        )
+        self.client.force_login(self.owner)
+
+        # GET pre-fills personal fields from CustomUser + UserProfile
+        get_res = self.client.get(reverse("resume_builder:resume_create"))
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, 'value="Owner User"')
+        self.assertContains(get_res, 'value="9876543210"')
+        self.assertContains(get_res, 'value="Pune, India"')
+
+        # Invalid phone & overly long summary fail with clean per-field errors
+        bad_res = self.client.post(
+            reverse("resume_builder:resume_create"),
+            {
+                "full_name": "Owner User",
+                "headline": "Backend Developer",
+                "email": "owner@example.com",
+                "country_code": "+91",
+                "phone": "abc-123",
+                "location": "Pune, India",
+                "github_url": "github.com/owner",
+                "summary": "x" * 605,
+            },
+        )
+        self.assertEqual(bad_res.status_code, 200)
+        self.assertContains(bad_res, "Enter a valid phone number containing 7 to 15 digits.")
+        self.assertContains(bad_res, "Professional Summary must be 600 characters or fewer")
+
+        # Valid submission normalizes phone + assumes https scheme on URLs
+        good_res = self.client.post(
+            reverse("resume_builder:resume_create"),
+            {
+                "full_name": "Owner User",
+                "headline": "Aspiring Django Developer",
+                "email": "owner@example.com",
+                "country_code": "+91",
+                "phone": "(987) 654-3210",
+                "location": "Pune, India",
+                "linkedin_url": "linkedin.com/in/owner",
+                "github_url": "github.com/owner",
+                "portfolio_url": "https://owner.dev",
+                "summary": "BCA student building full-stack Django & PostgreSQL web apps.",
+            },
+        )
+        resume = Resume.objects.get(user=self.owner, headline="Aspiring Django Developer")
+        self.assertRedirects(
+            good_res, reverse("resume_builder:resume_education", kwargs={"resume_id": resume.id})
+        )
+        self.assertEqual(resume.phone, "9876543210")
+        self.assertEqual(resume.linkedin_url, "https://linkedin.com/in/owner")
+        self.assertEqual(resume.github_url, "https://github.com/owner")
+
+        view_res = self.client.get(reverse("resume_builder:resume_view", kwargs={"pk": resume.id}))
+        self.assertEqual(view_res.status_code, 200)
+        self.assertContains(view_res, "Aspiring Django Developer")
+        self.assertContains(view_res, "Pune, India")
+        self.assertContains(view_res, "Professional Summary")
+        self.assertContains(view_res, "GitHub: github.com/owner")
 
         pdf_res = self.client.get(reverse("resume_builder:resume_download", kwargs={"pk": resume.id}))
         self.assertEqual(pdf_res.status_code, 200)
