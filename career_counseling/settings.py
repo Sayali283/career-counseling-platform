@@ -234,6 +234,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 
 USE_S3_MEDIA = _env_bool("USE_S3_MEDIA", False)
 _HAS_STORAGES = importlib.util.find_spec("storages") is not None
+USE_DB_MEDIA = False
 if USE_S3_MEDIA and _HAS_STORAGES:
     AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME", "")
     AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "")
@@ -242,7 +243,11 @@ if USE_S3_MEDIA and _HAS_STORAGES:
     AWS_S3_FILE_OVERWRITE = False
     _default_storage = {"BACKEND": "storages.backends.s3.S3Storage"}
 else:
-    _default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
+    USE_DB_MEDIA = _env_bool("USE_DB_MEDIA", IS_VERCEL)
+    if USE_DB_MEDIA:
+        _default_storage = {"BACKEND": "career.storage.DatabaseMediaStorage"}
+    else:
+        _default_storage = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
 
 _staticfiles_storage = (
     {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"}

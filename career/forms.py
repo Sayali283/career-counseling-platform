@@ -1,19 +1,29 @@
+import io
 import os
 import re
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
-from PIL import Image, UnidentifiedImageError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from .models import CustomUser
 from .validators import validate_password
 
-MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+MAX_IMAGE_BYTES = 4 * 1024 * 1024  # 4 MB (fits under Vercel serverless request limit)
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_PIL_FORMATS = {"JPEG", "PNG", "WEBP"}
+MAX_IMAGE_DIMENSION = 8000
+AVATAR_TARGET_SIZE = (512, 512)
 
-MAX_RESUME_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_RESUME_BYTES = 4 * 1024 * 1024  # 4 MB (fits under Vercel serverless request limit)
 ALLOWED_RESUME_EXTENSIONS = {".pdf", ".doc", ".docx"}
+RESUME_MAGIC_PREFIXES = {
+    ".pdf": (b"%PDF-",),
+    ".docx": (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"),
+    ".doc": (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",),
+}
 
 
 def _validate_percentage(value, label: str):
@@ -25,6 +35,8 @@ def _validate_percentage(value, label: str):
 def _validate_uploaded_file(uploaded_file, allowed_extensions: set[str], max_bytes: int, label: str):
     if not uploaded_file:
         return uploaded_file
+    if uploaded_file.size == 0:
+        raise ValidationError(f"Uploaded {label} file is empty.")
     ext = os.path.splitext(uploaded_file.name)[1].lower()
     if ext not in allowed_extensions:
         raise ValidationError(
@@ -34,6 +46,53 @@ def _validate_uploaded_file(uploaded_file, allowed_extensions: set[str], max_byt
         max_mb = max_bytes // (1024 * 1024)
         raise ValidationError(f"{label} file size must not exceed {max_mb} MB.")
     return uploaded_file
+
+
+def _optimize_profile_image(pic) -> SimpleUploadedFile:
+    """Validate, auto-orient, resize, and strip EXIF metadata from an uploaded avatar."""
+    pos = pic.tell()
+    try:
+        img = Image.open(pic)
+        img.verify()
+        pic.seek(0)
+        img = Image.open(pic)
+        if img.format not in ALLOWED_PIL_FORMATS:
+            raise ValidationError("Uploaded profile picture must be a valid JPG, PNG, or WebP image.")
+        if img.width > MAX_IMAGE_DIMENSION or img.height > MAX_IMAGE_DIMENSION:
+            raise ValidationError("Uploaded profile picture dimensions are too large.")
+        img = ImageOps.exif_transpose(img)
+        img.thumbnail(AVATAR_TARGET_SIZE, Image.Resampling.LANCZOS)
+
+        ext = os.path.splitext(pic.name)[1].lower()
+        buf = io.BytesIO()
+        if ext == ".png":
+            out_img = img.convert("RGBA") if "A" in img.getbands() else img.convert("RGB")
+            out_img.save(buf, format="PNG", optimize=True)
+            out_ct = "image/png"
+        elif ext == ".webp":
+            out_img = img.convert("RGBA") if "A" in img.getbands() else img.convert("RGB")
+            out_img.save(buf, format="WEBP", quality=85)
+            out_ct = "image/webp"
+        else:
+            if "A" in img.getbands():
+                bg = Image.new("RGB", img.size, (255, 255, 255))
+                bg.paste(img.convert("RGBA"), mask=img.convert("RGBA").getchannel("A"))
+                out_img = bg
+            else:
+                out_img = img.convert("RGB")
+            out_img.save(buf, format="JPEG", quality=85, optimize=True)
+            out_ct = "image/jpeg"
+
+        return SimpleUploadedFile(os.path.basename(pic.name), buf.getvalue(), content_type=out_ct)
+    except ValidationError:
+        raise
+    except (UnidentifiedImageError, Exception) as exc:
+        raise ValidationError("Uploaded profile picture is not a valid image file.") from exc
+    finally:
+        try:
+            pic.seek(pos)
+        except Exception:
+            pass
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -185,13 +244,7 @@ class ProfileForm(forms.ModelForm):
         # Only validate newly uploaded files (FieldFile on instance does not have content_type)
         if pic and hasattr(pic, "content_type"):
             _validate_uploaded_file(pic, ALLOWED_IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, "profile picture")
-            try:
-                pos = pic.tell()
-                img = Image.open(pic)
-                img.verify()
-                pic.seek(pos)
-            except (UnidentifiedImageError, Exception) as exc:
-                raise ValidationError("Uploaded profile picture is not a valid image file.") from exc
+            return _optimize_profile_image(pic)
         return pic
 
     def clean_resume(self):
@@ -200,6 +253,19 @@ class ProfileForm(forms.ModelForm):
             _validate_uploaded_file(
                 resume_file, ALLOWED_RESUME_EXTENSIONS, MAX_RESUME_BYTES, "resume"
             )
+            ext = os.path.splitext(resume_file.name)[1].lower()
+            expected_prefixes = RESUME_MAGIC_PREFIXES.get(ext, ())
+            if expected_prefixes:
+                pos = resume_file.tell()
+                try:
+                    resume_file.seek(0)
+                    header = resume_file.read(16)
+                finally:
+                    resume_file.seek(pos)
+                if not any(header.startswith(prefix) for prefix in expected_prefixes):
+                    raise ValidationError(
+                        "Uploaded resume file content does not match its file extension."
+                    )
         return resume_file
 
     def clean(self):

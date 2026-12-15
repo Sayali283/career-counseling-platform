@@ -9,7 +9,7 @@ class CustomUser(AbstractUser):
     full_name = models.CharField(max_length=255)
     profile_picture = models.ImageField(
         upload_to="profile_pics/",
-        default="profile_pics/default-avatar.jpg",
+        default="",
         blank=True,
         null=True,
     )
@@ -28,6 +28,15 @@ class CustomUser(AbstractUser):
 
     def __str__(self):
         return self.username
+
+    @property
+    def has_profile_picture(self) -> bool:
+        """Return True only when a user-uploaded profile image path exists."""
+        return bool(
+            self.profile_picture
+            and self.profile_picture.name
+            and self.profile_picture.name != "profile_pics/default-avatar.jpg"
+        )
 
 
 class UserProfile(models.Model):
@@ -218,3 +227,19 @@ class DomainTestResult(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.domain.DomainName} - {self.score}"
+
+
+class StoredMedia(models.Model):
+    """Database-backed media blob for stateless serverless deployments."""
+
+    name = models.CharField(max_length=500, unique=True)
+    content = models.BinaryField()
+    content_type = models.CharField(max_length=150, default="application/octet-stream")
+    size = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.size} bytes)"

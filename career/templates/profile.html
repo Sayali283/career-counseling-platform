@@ -18,7 +18,8 @@
 
 <div class="res res-profile">
   <div class="card" style="text-align:center;">
-    <img src="{% if user.profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
+    <img src="{% if user.has_profile_picture %}{{ user.profile_picture.url }}{% else %}{% static 'images/logo.png' %}{% endif %}"
+         data-fallback="{% static 'images/logo.png' %}"
          alt="Profile Picture"
          id="avatarPreview"
          style="width:128px;height:128px;border-radius:50%;object-fit:cover;border:2px solid var(--line);margin:0 auto 14px;display:block;"
@@ -29,6 +30,7 @@
     {% if user.resume %}
     <div class="card" style="padding:12px 14px;background:var(--surface-2);text-align:left;font-size:13px;">
       <div style="color:var(--ink-2);margin-bottom:4px;">Uploaded Resume</div>
+      <div style="font-size:12px;color:var(--ink-3);margin-bottom:6px;overflow-wrap:anywhere;">{{ user.resume.name|cut:"resumes/" }}</div>
       <a href="{{ user.resume.url }}" target="_blank" rel="noopener noreferrer" style="font-weight:600;">View Uploaded File &rarr;</a>
     </div>
     {% endif %}
@@ -72,8 +74,16 @@
           <input type="email" name="email" id="id_email" readonly value="{{ user.email }}">
         </div>
         <div class="field">
-          <label for="id_profile_picture">Profile Picture (JPG/PNG/WebP &le; 5 MB)</label>
+          <label for="id_profile_picture">Profile Picture (JPG/PNG/WebP &le; 4 MB)</label>
           <input type="file" name="profile_picture" id="id_profile_picture" accept=".jpg,.jpeg,.png,.webp">
+          {% if user.has_profile_picture %}
+          <label style="display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:12.5px;color:var(--ink-2);cursor:pointer;margin-top:2px;">
+            <input type="checkbox" name="profile_picture-clear" id="profile_picture-clear_id" style="width:auto;padding:0;margin:0;accent-color:var(--brand);">
+            <span>Remove current picture</span>
+          </label>
+          {% endif %}
+          {% if form.profile_picture.errors %}<div class="pm-err">{{ form.profile_picture.errors|join:", " }}</div>{% endif %}
+          <div class="pm-err" id="picClientErr" hidden></div>
         </div>
       </div>
 
@@ -113,8 +123,16 @@
       </div>
 
       <div class="field">
-        <label for="id_resume">Upload Resume (PDF/DOC/DOCX &le; 10 MB)</label>
+        <label for="id_resume">Upload Resume (PDF/DOC/DOCX &le; 4 MB)</label>
         <input type="file" name="resume" id="id_resume" accept=".pdf,.doc,.docx">
+        {% if user.resume %}
+        <label style="display:inline-flex;align-items:center;gap:8px;font-weight:500;font-size:12.5px;color:var(--ink-2);cursor:pointer;margin-top:2px;">
+          <input type="checkbox" name="resume-clear" id="resume-clear_id" style="width:auto;padding:0;margin:0;accent-color:var(--brand);">
+          <span>Remove uploaded resume ({{ user.resume.name|cut:"resumes/" }})</span>
+        </label>
+        {% endif %}
+        {% if form.resume.errors %}<div class="pm-err">{{ form.resume.errors|join:", " }}</div>{% endif %}
+        <div class="pm-err" id="resumeClientErr" hidden></div>
       </div>
 
       <div style="display:flex;justify-content:flex-end;">
@@ -127,6 +145,9 @@
 
 {% block extra_js %}
 <script>
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+let activePreviewUrl = null;
+
 function toggleOtherStream(select) {
   const otherInput = document.getElementById("other_stream_input");
   if (select.value === "Other") {
@@ -137,9 +158,73 @@ function toggleOtherStream(select) {
   }
 }
 
-document.getElementById("id_profile_picture").addEventListener("change", function (e) {
-  const [file] = e.target.files;
-  if (file) document.getElementById("avatarPreview").src = URL.createObjectURL(file);
+function validateSelectedFile(input, allowedExts, errEl, label) {
+  errEl.hidden = true;
+  errEl.textContent = "";
+  const file = input.files && input.files[0];
+  if (!file) return true;
+  const dot = file.name.lastIndexOf(".");
+  const ext = dot >= 0 ? file.name.slice(dot).toLowerCase() : "";
+  let msg = "";
+  if (!allowedExts.includes(ext)) {
+    msg = `Unsupported ${label} format '${ext || "(none)"}'. Allowed: ${allowedExts.join(", ")}.`;
+  } else if (file.size === 0) {
+    msg = `Selected ${label} file is empty.`;
+  } else if (file.size > MAX_UPLOAD_BYTES) {
+    msg = `${label.charAt(0).toUpperCase() + label.slice(1)} size must not exceed 4 MB.`;
+  }
+  if (msg) {
+    input.value = "";
+    errEl.textContent = msg;
+    errEl.hidden = false;
+    if (window.pmToast) window.pmToast(msg);
+    return false;
+  }
+  return true;
+}
+
+const picInput = document.getElementById("id_profile_picture");
+const picErr = document.getElementById("picClientErr");
+const avatarPreview = document.getElementById("avatarPreview");
+const picClear = document.getElementById("profile_picture-clear_id");
+
+picInput.addEventListener("change", function () {
+  const ok = validateSelectedFile(picInput, [".jpg", ".jpeg", ".png", ".webp"], picErr, "profile picture");
+  if (!ok) {
+    if (activePreviewUrl) {
+      URL.revokeObjectURL(activePreviewUrl);
+      activePreviewUrl = null;
+    }
+    return;
+  }
+  const file = picInput.files && picInput.files[0];
+  if (file) {
+    if (picClear) picClear.checked = false;
+    if (activePreviewUrl) URL.revokeObjectURL(activePreviewUrl);
+    activePreviewUrl = URL.createObjectURL(file);
+    avatarPreview.src = activePreviewUrl;
+  }
+});
+
+if (picClear) {
+  picClear.addEventListener("change", function () {
+    if (picClear.checked) {
+      picInput.value = "";
+      picErr.hidden = true;
+      avatarPreview.src = avatarPreview.dataset.fallback;
+    }
+  });
+}
+
+const resumeInput = document.getElementById("id_resume");
+const resumeErr = document.getElementById("resumeClientErr");
+const resumeClear = document.getElementById("resume-clear_id");
+
+resumeInput.addEventListener("change", function () {
+  const ok = validateSelectedFile(resumeInput, [".pdf", ".doc", ".docx"], resumeErr, "resume");
+  if (ok && resumeInput.files && resumeInput.files[0] && resumeClear) {
+    resumeClear.checked = false;
+  }
 });
 </script>
 {% endblock %}

@@ -59,8 +59,8 @@
 
   {% if request.user.is_authenticated %}
   <a href="{% url 'profile' %}" class="avatar" title="{{ request.user.full_name|default:request.user.username }}">
-    {% if request.user.profile_picture %}
-      <img src="{{ request.user.profile_picture.url }}" alt="{{ pm_initials }}" onerror="this.remove();">
+    {% if request.user.has_profile_picture %}
+      <img src="{{ request.user.profile_picture.url }}" alt="{{ pm_initials|default:'PM' }}" onerror="this.parentElement.textContent=this.alt||'PM';">
     {% else %}
       {{ pm_initials|default:"PM" }}
     {% endif %}
