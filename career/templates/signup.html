@@ -109,7 +109,7 @@
 
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);margin-bottom:18px;cursor:pointer;">
           <input type="checkbox" id="termsCheck" required>
-          <span>I agree to the <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a></span>
+          <span>I agree to the <a href="{% url 'terms' %}" target="_blank" rel="noopener noreferrer">Terms and Conditions</a></span>
         </label>
 
         <button type="submit" id="signupSubmitBtn" class="btn" style="width:100%;">Sign Up</button>

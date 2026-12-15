@@ -10,10 +10,10 @@ __pycache__/
 db.sqlite3
 *.sqlite3
 careerdb.sql
-media/
-staticfiles/
-docs/
-deploy/
+/media/
+/staticfiles/
+/docs/
+/deploy/
 interest_training_data.csv
 generate_interest_dataset.py
 train_interest_model.py
