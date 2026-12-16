@@ -1,6 +1,5 @@
 import json
 import logging
-import mimetypes
 import os
 import random
 import re
@@ -21,11 +20,9 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.core.exceptions import SuspiciousFileOperation
-from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Case, Prefetch, Q, When
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template
@@ -39,7 +36,6 @@ from django.views.decorators.http import require_POST
 from career_counseling.ratelimit import get_client_ip, is_rate_limited
 
 from .forms import CustomUserCreationForm, LoginForm, ProfileForm
-from .storage import normalize_media_name
 from .models import (
     Course,
     Domain,
@@ -218,6 +214,14 @@ def logout_view(request):
 
 
 def terms_view(request):
+    from django.http import FileResponse
+    from django.conf import settings
+
+    pdf_path = settings.BASE_DIR / "career" / "static" / "docs" / "terms_and_conditions.pdf"
+    if pdf_path.exists():
+        response = FileResponse(open(pdf_path, "rb"), content_type="application/pdf")
+        response["Content-Disposition"] = 'inline; filename="terms_and_conditions.pdf"'
+        return response
     return render(request, "terms.html")
 
 
@@ -448,81 +452,12 @@ def dashboard_view(request):
     )
 
 
-_MEDIA_MIME_TYPES = {
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".pdf": "application/pdf",
-    ".doc": "application/msword",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-}
-
-
-def _delete_stale_media(old_name: str, new_name: str) -> None:
-    """Remove superseded uploaded media from storage without breaking the request."""
-    if not old_name or old_name == new_name or old_name == "profile_pics/default-avatar.jpg":
-        return
-    try:
-        if default_storage.exists(old_name):
-            default_storage.delete(old_name)
-    except Exception:
-        logger.warning("Could not delete stale media file %s", old_name, exc_info=True)
-
-
-@login_required
-def serve_media(request, path: str):
-    """Serve stored profile pictures and resumes with traversal and ownership checks."""
-    try:
-        norm_path = normalize_media_name(path)
-    except SuspiciousFileOperation:
-        raise Http404("Invalid media path.")
-
-    if norm_path.startswith("resumes/"):
-        owner_path = request.user.resume.name if request.user.resume else ""
-        if not request.user.is_staff and owner_path != norm_path:
-            raise Http404("File not found.")
-    elif norm_path.startswith("profile_pics/"):
-        owner_path = request.user.profile_picture.name if request.user.profile_picture else ""
-        if not request.user.is_staff and owner_path != norm_path:
-            raise Http404("File not found.")
-    elif not request.user.is_staff:
-        raise Http404("File not found.")
-
-    try:
-        file_obj = default_storage.open(norm_path, "rb")
-    except FileNotFoundError:
-        raise Http404("File not found.")
-
-    ext = os.path.splitext(norm_path)[1].lower()
-    content_type = (
-        _MEDIA_MIME_TYPES.get(ext)
-        or mimetypes.guess_type(norm_path)[0]
-        or "application/octet-stream"
-    )
-    filename = os.path.basename(norm_path)
-    as_attachment = ext in {".doc", ".docx"}
-    response = FileResponse(
-        file_obj,
-        as_attachment=as_attachment,
-        filename=filename,
-        content_type=content_type,
-    )
-    response["X-Content-Type-Options"] = "nosniff"
-    response["Cache-Control"] = (
-        "private, no-store" if norm_path.startswith("resumes/") else "private, max-age=3600"
-    )
-    return response
-
-
 @login_required
 def profile_view(request):
     user = request.user
     user_profile, _ = UserProfile.objects.get_or_create(user=user)
 
     if request.method == "POST":
-        old_pic_name = user.profile_picture.name if user.profile_picture else ""
-        old_resume_name = user.resume.name if user.resume else ""
         form = ProfileForm(request.POST, request.FILES, instance=user)
         if form.is_valid():
             updated_user = form.save(commit=False)
@@ -538,12 +473,6 @@ def profile_view(request):
 
             updated_user.save()
             user_profile.save()
-
-            new_pic_name = updated_user.profile_picture.name if updated_user.profile_picture else ""
-            new_resume_name = updated_user.resume.name if updated_user.resume else ""
-            _delete_stale_media(old_pic_name, new_pic_name)
-            _delete_stale_media(old_resume_name, new_resume_name)
-
             _mark_progress(updated_user, profile_complete=user_profile.is_complete())
 
             messages.success(request, "Profile updated successfully!")
