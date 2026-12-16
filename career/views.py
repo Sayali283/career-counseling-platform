@@ -214,14 +214,6 @@ def logout_view(request):
 
 
 def terms_view(request):
-    from django.http import FileResponse
-    from django.conf import settings
-
-    pdf_path = settings.BASE_DIR / "career" / "static" / "docs" / "terms_and_conditions.pdf"
-    if pdf_path.exists():
-        response = FileResponse(open(pdf_path, "rb"), content_type="application/pdf")
-        response["Content-Disposition"] = 'inline; filename="terms_and_conditions.pdf"'
-        return response
     return render(request, "terms.html")
 
 

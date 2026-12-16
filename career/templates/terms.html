@@ -1,152 +1,70 @@
+{% extends "base.html" %}
 {% load static %}
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Terms and Conditions | Path Mentor</title>
-  <link rel="icon" href="{% static 'favicon.ico' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/pathmentor.css' %}">
-  <script>try{var _t=localStorage.getItem('pm-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',_t)}catch(e){}</script>
-  <style>
-    .pm-terms-wrap{max-width:860px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
-    .pm-terms-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-    .pm-terms-card h2{font-size:17px;margin:20px 0 8px;color:var(--brand-strong)}
-    .pm-terms-card h2:first-of-type{margin-top:0}
-    .pm-terms-card p,.pm-terms-card li{color:var(--ink-2);font-size:14.5px;line-height:1.65}
-    .pm-terms-card ul{margin:6px 0 10px 20px;padding:0;display:grid;gap:4px}
-    .pm-terms-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  </style>
-</head>
-<body>
-{% include "partials/scene.html" %}
-<div class="pm-terms-wrap view">
-  <header class="pm-terms-nav">
-    <a href="{% if request.user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" class="brand" style="padding:0;">
-      <svg viewBox="0 0 512 512" aria-hidden="true">
-        <defs>
-          <linearGradient id="lgTerms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fa6b8"/><stop offset="1" stop-color="#0b3a5b"/></linearGradient>
-          <clipPath id="lcTerms"><rect width="512" height="512" rx="112"/></clipPath>
-        </defs>
-        <rect width="512" height="512" rx="112" fill="url(#lgTerms)"/>
-        <g clip-path="url(#lcTerms)">
-          <path d="M70 512L256 150L442 512Z" fill="#fff"/>
-          <path d="M256 150L442 512H330L256 340Z" fill="#cfe7ee"/>
-          <path d="M256 512C180 455 330 440 262 385C215 345 300 320 256 262" fill="none" stroke="#8fd14f" stroke-width="34" stroke-linecap="round"/>
-        </g>
-        <path d="M256 262V108" stroke="#f2b632" stroke-width="16" stroke-linecap="round"/>
-        <path d="M262 108L340 132L262 160Z" fill="#f2b632"/>
-      </svg>
-      <span>Path Mentor</span>
-    </a>
 
-    <div class="pm-row">
-      <button type="button" class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme">
-        <svg class="i" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg>
-      </button>
-      {% if request.user.is_authenticated %}
-        <a href="{% url 'dashboard' %}" class="btn ghost sm">Dashboard</a>
-      {% else %}
-        <a href="{% url 'signup' %}" class="btn ghost sm">Back to Signup</a>
-      {% endif %}
-    </div>
-  </header>
+{% block title %}Terms and Conditions | Path Mentor{% endblock %}
 
-  <div class="head" style="margin-bottom:18px;">
-    <div>
-      <h1>Terms and Conditions</h1>
-      <div class="pm-terms-meta">
-        <span class="chip brand">Version 1.0</span>
-        <span class="chip">Effective: 2026</span>
-        <span class="chip">Jurisdiction: India</span>
-      </div>
-    </div>
-    <a href="{% static 'docs/terms_and_conditions.pdf' %}" target="_blank" rel="noopener noreferrer" class="btn sm">
-      Open PDF Copy
-    </a>
+{% block content %}
+<div class="head">
+  <div>
+    <h1>Terms and Conditions</h1>
+    <p>Last updated: December 2026 &middot; Path Mentor Career Counseling Platform</p>
   </div>
-
-  <article class="card pm-terms-card">
-    <h2>1. Introduction</h2>
-    <p>
-      This document constitutes a legally binding agreement between you (the &ldquo;User&rdquo;) and <b>Path Mentor</b>
-      governing your access to and use of the Path Mentor Career Counseling Web Application (&ldquo;Platform&rdquo;).
-      By accessing or using the Platform, you agree to comply with these Terms and Conditions in accordance with
-      Section 10A of the Information Technology Act, 2000.
-    </p>
-
-    <h2>2. Eligibility Criteria</h2>
-    <ul>
-      <li>You are at least 16 years of age and legally competent to enter into this Agreement.</li>
-      <li>If you are below 18 years of age, your usage is supervised and consented to by a parent or legal guardian under Section 11 of the Indian Contract Act, 1872.</li>
-      <li>You are a student, graduate, or learner seeking career guidance and educational planning tools.</li>
-    </ul>
-
-    <h2>3. User Obligations</h2>
-    <p>You agree not to:</p>
-    <ul>
-      <li>Submit false academic, identity, or personal information.</li>
-      <li>Interfere with, overload, or disrupt the Platform&rsquo;s availability or security.</li>
-      <li>Attempt to bypass access controls, rate limits, or authentication safeguards.</li>
-      <li>Upload malicious scripts, harmful files, or content violating data security norms.</li>
-    </ul>
-
-    <h2>4. Data Protection &amp; Privacy</h2>
-    <p>We handle user data in accordance with the Information Technology (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011:</p>
-    <ul>
-      <li>HTTPS transport encryption and hashed password storage.</li>
-      <li>Secure session handling and user-scoped data access for assessments, roadmaps, chats, and resumes.</li>
-      <li>No sale or commercial third-party transfer of personal data.</li>
-    </ul>
-
-    <h2>5. Intellectual Property</h2>
-    <p>
-      Platform layouts, assessment logic, curated roadmaps, and content belong to Path Mentor and applicable contributors
-      under Indian copyright and software protection laws.
-    </p>
-
-    <h2>6. No Guarantee of Outcome</h2>
-    <p>
-      Career recommendations, skill scores, AI chat replies, and ATS insights are algorithmically generated for educational
-      guidance only. No specific job placement, exam score, or career outcome is guaranteed, and the Platform serves as a
-      supplementary planning tool rather than formal professional counseling.
-    </p>
-
-    <h2>7. Limitation of Liability</h2>
-    <p>
-      Path Mentor is provided on an &ldquo;as available&rdquo; basis and is not liable for temporary downtime, external
-      job/course listing availability, academic or career decisions made using recommendations, or third-party authentication
-      interruptions (such as Google OAuth outages).
-    </p>
-
-    <h2>8. Suspension &amp; Termination</h2>
-    <p>
-      Accounts engaging in misuse, automated abuse, or violation of these Terms may be restricted or terminated to protect
-      platform integrity.
-    </p>
-
-    <h2>9. Third-Party Authentication &amp; External Links</h2>
-    <p>
-      When using Google sign-in, external course links, or job listings, you remain subject to the respective third-party
-      terms and privacy policies.
-    </p>
-
-    <h2>10. Amendments &amp; Legal Jurisdiction</h2>
-    <p>
-      These Terms may be updated periodically; continued use after updates indicates acceptance. This Agreement is governed
-      by the laws of the Republic of India, with exclusive jurisdiction in the courts of Pune, Maharashtra.
-    </p>
-
-    <h2>11. Contact Information</h2>
-    <p>
-      For support or legal queries, reach out to the Path Mentor project team at
-      <b>Progressive Education Society Modern College of Engineering, Pune</b>.
-    </p>
-  </article>
+  <div class="pm-row">
+    <a href="{% url 'home' %}" class="btn ghost sm">Back to Home</a>
+    {% if not request.user.is_authenticated %}
+    <a href="{% url 'signup' %}" class="btn sm">Back to Sign Up</a>
+    {% endif %}
+  </div>
 </div>
-<script src="{% static 'js/pathmentor.js' %}"></script>
-</body>
-</html>
+
+<div class="card" style="max-width:820px;display:grid;gap:18px;line-height:1.65;">
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">1. Acceptance of Terms</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      By creating an account or using Path Mentor, you agree to these Terms and Conditions. If you do not agree, please do not use the platform.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">2. Account &amp; Eligibility</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      You are responsible for keeping your login credentials secure and providing accurate profile and academic information. You must not share your account or impersonate another person.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">3. Educational &amp; Career Guidance Disclaimer</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      Interest assessments, domain skill tests, roadmaps, AI assistant replies, and ATS resume feedback are provided for educational and career-planning guidance only. They do not guarantee admission, job placement, or hiring outcomes.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">4. User Content &amp; Resumes</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      You retain ownership of the resumes, profile details, and files you upload or create on Path Mentor. You are responsible for ensuring that all information you include in your resume is accurate and truthful.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">5. Acceptable Use</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      You agree not to misuse the platform, attempt unauthorized access, scrape data, or submit harmful, abusive, or unlawful content through any form or assistant feature.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">6. Third-Party Services</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      Path Mentor integrates external services such as Google Sign-In, job search listings, and course links. We are not responsible for the content, availability, or privacy practices of third-party websites.
+    </p>
+  </section>
+
+  <section>
+    <h2 style="font-size:17px;margin-bottom:6px;">7. Changes &amp; Contact</h2>
+    <p style="color:var(--ink-2);font-size:14.5px;">
+      We may update these Terms from time to time. Continued use of Path Mentor after updates constitutes acceptance of the revised Terms.
+    </p>
+  </section>
+</div>
+{% endblock %}

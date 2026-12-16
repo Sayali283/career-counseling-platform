@@ -157,7 +157,7 @@ class HealthAndAuthTests(TestCase):
     def test_terms_and_logout_get_page(self):
         res = self.client.get(reverse("terms"))
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res["Content-Type"], "application/pdf")
+        self.assertContains(res, "Terms and Conditions")
 
         self.client.force_login(self.user)
         logout_page = self.client.get(reverse("logout"))
