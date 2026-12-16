@@ -1,70 +1,53 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block title %}Terms and Conditions | Path Mentor{% endblock %}
-
-{% block content %}
-<div class="head">
-  <div>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Terms and Conditions | Path Mentor</title>
+  <style>
+    body{margin:0;background:#fff;color:#111827;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.65;padding:32px 16px}
+    main{max-width:760px;margin:0 auto}
+    h1{font-size:28px;margin:0 0 6px}
+    .meta{color:#6b7280;font-size:14px;margin:0 0 24px;padding-bottom:16px;border-bottom:1px solid #e5e7eb}
+    h2{font-size:17px;margin:22px 0 6px}
+    p{margin:0;color:#374151;font-size:15px}
+    .actions{margin-top:28px;padding-top:18px;border-top:1px solid #e5e7eb;display:flex;gap:16px;flex-wrap:wrap}
+    a{color:#0b3a5b;font-weight:600;text-decoration:none}
+    a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <main>
     <h1>Terms and Conditions</h1>
-    <p>Last updated: December 2026 &middot; Path Mentor Career Counseling Platform</p>
-  </div>
-  <div class="pm-row">
-    <a href="{% url 'home' %}" class="btn ghost sm">Back to Home</a>
-    {% if not request.user.is_authenticated %}
-    <a href="{% url 'signup' %}" class="btn sm">Back to Sign Up</a>
-    {% endif %}
-  </div>
-</div>
+    <p class="meta">Last updated: December 2026 &middot; Path Mentor</p>
 
-<div class="card" style="max-width:820px;display:grid;gap:18px;line-height:1.65;">
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">1. Acceptance of Terms</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      By creating an account or using Path Mentor, you agree to these Terms and Conditions. If you do not agree, please do not use the platform.
-    </p>
-  </section>
+    <h2>1. Acceptance of Terms</h2>
+    <p>By creating an account or using Path Mentor, you agree to these Terms and Conditions. If you do not agree, please do not use the platform.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">2. Account &amp; Eligibility</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      You are responsible for keeping your login credentials secure and providing accurate profile and academic information. You must not share your account or impersonate another person.
-    </p>
-  </section>
+    <h2>2. Account &amp; Eligibility</h2>
+    <p>You are responsible for keeping your login credentials secure and providing accurate profile and academic information. You must not share your account or impersonate another person.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">3. Educational &amp; Career Guidance Disclaimer</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      Interest assessments, domain skill tests, roadmaps, AI assistant replies, and ATS resume feedback are provided for educational and career-planning guidance only. They do not guarantee admission, job placement, or hiring outcomes.
-    </p>
-  </section>
+    <h2>3. Educational &amp; Career Guidance Disclaimer</h2>
+    <p>Interest assessments, domain skill tests, roadmaps, AI assistant replies, and ATS resume feedback are provided for educational and career-planning guidance only. They do not guarantee admission, job placement, or hiring outcomes.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">4. User Content &amp; Resumes</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      You retain ownership of the resumes, profile details, and files you upload or create on Path Mentor. You are responsible for ensuring that all information you include in your resume is accurate and truthful.
-    </p>
-  </section>
+    <h2>4. User Content &amp; Resumes</h2>
+    <p>You retain ownership of the resumes, profile details, and files you upload or create on Path Mentor. You are responsible for ensuring that all information you include in your resume is accurate and truthful.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">5. Acceptable Use</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      You agree not to misuse the platform, attempt unauthorized access, scrape data, or submit harmful, abusive, or unlawful content through any form or assistant feature.
-    </p>
-  </section>
+    <h2>5. Acceptable Use</h2>
+    <p>You agree not to misuse the platform, attempt unauthorized access, scrape data, or submit harmful, abusive, or unlawful content through any form or assistant feature.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">6. Third-Party Services</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      Path Mentor integrates external services such as Google Sign-In, job search listings, and course links. We are not responsible for the content, availability, or privacy practices of third-party websites.
-    </p>
-  </section>
+    <h2>6. Third-Party Services</h2>
+    <p>Path Mentor integrates external services such as Google Sign-In, job search listings, and course links. We are not responsible for the content, availability, or privacy practices of third-party websites.</p>
 
-  <section>
-    <h2 style="font-size:17px;margin-bottom:6px;">7. Changes &amp; Contact</h2>
-    <p style="color:var(--ink-2);font-size:14.5px;">
-      We may update these Terms from time to time. Continued use of Path Mentor after updates constitutes acceptance of the revised Terms.
-    </p>
-  </section>
-</div>
-{% endblock %}
+    <h2>7. Changes &amp; Contact</h2>
+    <p>We may update these Terms from time to time. Continued use of Path Mentor after updates constitutes acceptance of the revised Terms.</p>
+
+    <div class="actions">
+      <a href="{% url 'home' %}">&larr; Back to Home</a>
+      {% if not request.user.is_authenticated %}
+      <a href="{% url 'signup' %}">Back to Sign Up</a>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>
